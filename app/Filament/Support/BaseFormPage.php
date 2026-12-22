@@ -1,6 +1,7 @@
 <?php
 namespace App\Filament\Support;
 use App\Modules\Academic\Models\Batch;
+use App\Modules\Academic\Models\Subject;
 use App\Modules\Admission\Models\Student;
 use App\Modules\Platform\Models\Institute;
 use App\Support\TenantContext;
@@ -24,8 +25,7 @@ abstract class BaseFormPage extends Page implements HasForms
 
     protected function instituteId(): ?int
     {
-        return TenantContext::id() ?? auth()->user()?->institute_id
-            ?? Institute::withoutGlobalScopes()->value('id');
+        return TenantContext::resolveId();
     }
     protected function institute(): ?Institute
     {
@@ -35,6 +35,12 @@ abstract class BaseFormPage extends Page implements HasForms
     protected function batchOptions(): array
     {
         return Batch::withoutGlobalScopes()
+            ->when($this->instituteId(), fn ($q) => $q->where('institute_id', $this->instituteId()))
+            ->orderBy('name')->pluck('name', 'id')->all();
+    }
+    protected function subjectOptions(): array
+    {
+        return Subject::withoutGlobalScopes()
             ->when($this->instituteId(), fn ($q) => $q->where('institute_id', $this->instituteId()))
             ->orderBy('name')->pluck('name', 'id')->all();
     }

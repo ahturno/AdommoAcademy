@@ -6,6 +6,7 @@ use App\Filament\Resources\MaterialDistributionResource\Pages;
 use App\Modules\Materials\Models\MaterialDistribution;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -33,7 +34,7 @@ class MaterialDistributionResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             Select::make('material_id')->label('Material')->relationship('material', 'name')->required()->searchable()->preload(),
             Select::make('student_id')->label('Student')->relationship('student', 'name_en')->required()->searchable()->preload(),
             TextInput::make('quantity')->label('Quantity')->numeric()->default(1)->required()->minValue(1),

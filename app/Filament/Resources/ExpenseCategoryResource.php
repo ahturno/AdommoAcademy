@@ -35,7 +35,7 @@ class ExpenseCategoryResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             Hidden::make('type')->default('expense'),
             TextInput::make('name')->label('Category Name')->required()->maxLength(150),
             Select::make('status')->label('Status')->options(['active' => 'Active', 'inactive' => 'Inactive'])->default('active')->required(),

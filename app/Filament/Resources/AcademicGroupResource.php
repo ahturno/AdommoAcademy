@@ -6,6 +6,7 @@ use App\Filament\Resources\AcademicGroupResource\Pages;
 use App\Modules\Academic\Models\AcademicGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -33,7 +34,7 @@ class AcademicGroupResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             Select::make('academic_class_id')->label('Class')->relationship('academicClass', 'name')->searchable()->preload(),
             TextInput::make('name')->label('Group Name')->required()->maxLength(150),
             TextInput::make('code')->label('Code')->maxLength(30),

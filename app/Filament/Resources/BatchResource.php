@@ -7,6 +7,7 @@ use App\Filament\Resources\BatchResource\Pages;
 use App\Modules\Academic\Models\Batch;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -35,7 +36,7 @@ class BatchResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             Select::make('branch_id')->label('Branch')->relationship('branch', 'name')->required()->searchable()->preload(),
             Select::make('academic_session_id')->label('Academic Session')->relationship('academicSession', 'name')->required()->preload(),
             Select::make('academic_class_id')->label('Class')->relationship('academicClass', 'name')->required()->preload(),

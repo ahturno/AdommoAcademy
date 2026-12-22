@@ -7,6 +7,7 @@ use App\Filament\Resources\SubjectResource\Pages;
 use App\Modules\Academic\Models\Subject;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -32,7 +33,7 @@ class SubjectResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             TextInput::make('name')->label('Subject Name (English)')->required()->maxLength(150),
             TextInput::make('name_bn')->label('Subject Name (Bengali)')->maxLength(150),
             TextInput::make('code')->label('Code')->maxLength(30),

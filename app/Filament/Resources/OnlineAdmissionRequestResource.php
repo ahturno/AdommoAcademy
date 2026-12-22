@@ -2,6 +2,7 @@
 namespace App\Filament\Resources;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -23,7 +24,7 @@ class OnlineAdmissionRequestResource extends Resource {
  protected static ?string $slug = 'online-admission-requests';
  protected static ?int $navigationSort = 44;
  public static function form(Schema $schema): Schema { return $schema->components([
-  Select::make('institute_id')->label('Institute')->relationship('institute','name')->required(),
+  Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
   TextInput::make('applicant_name')->label('Applicant Name')->required()->maxLength(150),
   TextInput::make('phone')->label('Phone')->tel()->maxLength(30),
   TextInput::make('class_interest')->label('Class Interest')->maxLength(100),

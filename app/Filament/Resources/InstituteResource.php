@@ -30,6 +30,10 @@ class InstituteResource extends Resource
 
     protected static ?string $navigationLabel = 'Institutes';
 
+    // Multi-tenant backend stays, but buyers never see/manage Institutes:
+    // every form auto-assigns their institute, only Branch is selectable.
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([

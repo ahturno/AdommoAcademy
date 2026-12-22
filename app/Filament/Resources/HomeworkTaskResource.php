@@ -6,6 +6,7 @@ use App\Filament\Resources\HomeworkTaskResource\Pages;
 use App\Modules\Academic\Models\HomeworkTask;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -33,7 +34,7 @@ class HomeworkTaskResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             Select::make('batch_id')->label('Batch')->relationship('batch', 'name')->required()->searchable()->preload(),
             Select::make('subject_id')->label('Subject')->relationship('subject', 'name')->required()->searchable()->preload(),
             TextInput::make('title')->label('Title')->required()->maxLength(200),

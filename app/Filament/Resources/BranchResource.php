@@ -7,6 +7,7 @@ use App\Filament\Resources\BranchResource\Pages;
 use App\Modules\Academic\Models\Branch;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -35,7 +36,7 @@ class BranchResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             TextInput::make('name')->label('Branch Name')->required()->maxLength(150),
             TextInput::make('code')->label('Code')->required()->maxLength(30),
             Textarea::make('address')->label('Address'),
@@ -52,7 +53,6 @@ class BranchResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Name')->searchable()->sortable(),
                 TextColumn::make('code')->label('Code')->searchable(),
-                TextColumn::make('institute.name')->label('Institute'),
                 IconColumn::make('is_main')->label('Main Branch')->boolean(),
                 TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => $state?->label()),
             ])

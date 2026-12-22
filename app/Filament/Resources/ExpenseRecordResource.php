@@ -35,7 +35,7 @@ class ExpenseRecordResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             Hidden::make('type')->default('expense'),
             Select::make('finance_category_id')->label('Category')->relationship('category', 'name', modifyQueryUsing: fn ($query) => $query->where('type', 'expense'))->required()->searchable()->preload(),
             TextInput::make('amount')->label('Amount')->numeric()->required()->minValue(0),

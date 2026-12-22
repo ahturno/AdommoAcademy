@@ -2,6 +2,7 @@
 namespace App\Filament\Resources;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -25,7 +26,7 @@ class AdvanceSalaryResource extends Resource {
  protected static ?string $slug = 'advance-salaries';
  protected static ?int $navigationSort = 43;
  public static function form(Schema $schema): Schema { return $schema->components([
-  Select::make('institute_id')->label('Institute')->relationship('institute','name')->required()->live(),
+  Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
   Select::make('person_type')->label('Person Type')->options(AdvanceSalary::personTypeOptions())->required()->live()
    ->afterStateUpdated(fn (Set $set) => $set('person_id', null)),
   Select::make('person_id')->label('Teacher / Staff')->required()->searchable()

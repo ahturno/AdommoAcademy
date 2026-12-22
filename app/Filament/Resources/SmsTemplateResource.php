@@ -7,6 +7,7 @@ use App\Filament\Resources\SmsTemplateResource\Pages;
 use App\Modules\Sms\Models\SmsTemplate;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -35,7 +36,7 @@ class SmsTemplateResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             TextInput::make('name')->label('Template Name')->required()->maxLength(100),
             Select::make('trigger_type')->label('Trigger')->options(SmsTriggerType::options())->required(),
             Textarea::make('body')->label('SMS Text')->required()->rows(4)

@@ -7,6 +7,7 @@ use App\Filament\Resources\AcademicClassResource\Pages;
 use App\Modules\Academic\Models\AcademicClass;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -32,7 +33,7 @@ class AcademicClassResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             TextInput::make('name')->label('Class Name (English)')->required()->maxLength(100),
             TextInput::make('name_bn')->label('Class Name (Bengali)')->maxLength(100),
             TextInput::make('level_order')->label('Sort Order')->numeric()->default(0),

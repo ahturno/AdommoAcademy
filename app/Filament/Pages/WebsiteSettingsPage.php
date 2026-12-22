@@ -19,7 +19,7 @@ class WebsiteSettingsPage extends BaseFormPage {
         foreach ($saved as $k => $v) if (in_array($v, ['0','1'], true)) $saved[$k] = $v === '1';
         return $saved;
     }
-    public function form(Schema $schema): Schema { return $schema->statePath('data')->components([TextInput::make('url')->label('Website URL')->maxLength(200),TextInput::make('title')->label('Website Title')->maxLength(150),Select::make('theme')->label('Theme Colour')->options(['navy'=>'Navy Blue','green'=>'Green','purple'=>'Purple']),Toggle::make('online_admission')->label('Show online admission form')]); }
+    public function form(Schema $schema): Schema { return $schema->statePath('data')->components([TextInput::make('url')->label('Website URL')->maxLength(200),TextInput::make('title')->label('Website Title')->maxLength(150),Select::make('theme')->label('Theme Colour')->options(['navy'=>'Navy Blue','green'=>'Green','purple'=>'Purple']),TextInput::make('email')->label('Contact Email')->email()->maxLength(150),TextInput::make('phone')->label('Contact Phone')->tel()->maxLength(30),TextInput::make('address')->label('Address')->maxLength(255),TextInput::make('facebook')->label('Facebook Page URL')->maxLength(255),TextInput::make('notice')->label('Website Notice / Announcement')->maxLength(255),Toggle::make('online_admission')->label('Show online admission form'),Toggle::make('show_notices')->label('Show notices on website'),Toggle::make('show_results')->label('Show results on website')]); }
     public function submit(): void {
         $id = $this->instituteId(); if (! $id) { $this->fail('No institute found.'); return; }
         InstituteSetting::saveGroup($id, 'website', $this->form->getState());

@@ -6,6 +6,7 @@ use App\Filament\Resources\LeadResource\Pages;
 use App\Modules\Leads\Models\Lead;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -33,7 +34,7 @@ class LeadResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             TextInput::make('name')->label('Name')->required()->maxLength(150),
             TextInput::make('phone')->label('Phone')->required()->tel()->maxLength(30),
             TextInput::make('class_interest')->label('Class Interest')->maxLength(80),

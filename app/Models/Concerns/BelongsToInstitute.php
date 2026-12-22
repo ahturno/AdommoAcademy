@@ -22,8 +22,10 @@ trait BelongsToInstitute
         });
 
         static::creating(function ($model) {
-            if (empty($model->institute_id) && TenantContext::id()) {
-                $model->institute_id = TenantContext::id();
+            // No Institute select in any form: auto-assign from the
+            // tenant context / logged-in user / first institute.
+            if (empty($model->institute_id)) {
+                $model->institute_id = TenantContext::resolveId();
             }
         });
     }

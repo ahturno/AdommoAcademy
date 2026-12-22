@@ -19,7 +19,7 @@ class PaymentSetupPage extends BaseFormPage {
         foreach ($saved as $k => $v) if (in_array($v, ['0','1'], true)) $saved[$k] = $v === '1';
         return $saved;
     }
-    public function form(Schema $schema): Schema { return $schema->statePath('data')->components([TextInput::make('bkash')->label('bKash Number')->maxLength(30),TextInput::make('nagad')->label('Nagad Number')->maxLength(30),TextInput::make('rocket')->label('Rocket Number')->maxLength(30),Toggle::make('online_payment')->label('Enable online payment requests')]); }
+    public function form(Schema $schema): Schema { return $schema->statePath('data')->components([Toggle::make('bkash_enabled')->label('Enable bKash'),TextInput::make('bkash')->label('bKash Number')->maxLength(30),Toggle::make('nagad_enabled')->label('Enable Nagad'),TextInput::make('nagad')->label('Nagad Number')->maxLength(30),Toggle::make('rocket_enabled')->label('Enable Rocket'),TextInput::make('rocket')->label('Rocket Number')->maxLength(30),Toggle::make('bank_enabled')->label('Enable Bank Transfer'),TextInput::make('bank')->label('Bank Account (name / number)')->maxLength(120),Toggle::make('online_payment')->label('Enable online payment requests')]); }
     public function submit(): void {
         $id = $this->instituteId(); if (! $id) { $this->fail('No institute found.'); return; }
         InstituteSetting::saveGroup($id, 'payment', $this->form->getState());

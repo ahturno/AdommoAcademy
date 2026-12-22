@@ -6,6 +6,7 @@ use App\Filament\Resources\MaterialResource\Pages;
 use App\Modules\Materials\Models\Material;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -33,7 +34,7 @@ class MaterialResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             Select::make('material_category_id')->label('Category')->relationship('category', 'name')->searchable()->preload(),
             TextInput::make('name')->label('Material Name')->required()->maxLength(150),
             TextInput::make('code')->label('Code')->maxLength(30),

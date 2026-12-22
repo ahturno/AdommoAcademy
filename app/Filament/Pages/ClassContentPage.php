@@ -3,12 +3,13 @@ namespace App\Filament\Pages;
 use App\Filament\Support\BaseFormPage;
 use App\Modules\Platform\Models\CourseContent;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 class ClassContentPage extends BaseFormPage {
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-video-camera';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
     protected static string|\UnitEnum|null $navigationGroup = 'Online Course';
     protected static ?int $navigationSort = 3;
     protected static ?string $navigationLabel = 'Class Content';
@@ -18,24 +19,32 @@ class ClassContentPage extends BaseFormPage {
     public function form(Schema $schema): Schema { return $schema->statePath('data')->components([
         TextInput::make('title')->label('Title')->required()->maxLength(200),
         Select::make('batch_id')->label('Batch')->searchable()->options(fn () => $this->batchOptions()),
-        TextInput::make('link')->label('Link (Zoom / YouTube / Drive)')->maxLength(500),
-        DateTimePicker::make('scheduled_at')->label('Schedule'),
+        Select::make('subject_id')->label('Subject')->searchable()->options(fn () => $this->subjectOptions()),
+        FileUpload::make('file_path')->label('Upload File (PDF / Note / Slide)')->disk('public')->directory('course-content')->maxSize(20480),
+        TextInput::make('link')->label('Or Content Link (Drive / YouTube)')->url()->maxLength(500),
+        Select::make('status')->label('Status')->options(CourseContent::STATUSES)->default('active')->required(),
         Textarea::make('description')->label('Description'),
     ]); }
     public function submit(): void {
         $data = $this->form->getState(); $id = $this->instituteId();
         if (! $id) { $this->fail('No institute found.'); return; }
+        if (empty($data['link']) && empty($data['file_path'])) { $this->fail('Give a link or upload a file.'); return; }
         CourseContent::create(['institute_id'=>$id,'type'=>'class_content','title'=>$data['title'],
-            'batch_id'=>$data['batch_id'] ?? null,'link'=>$data['link'] ?? null,
-            'scheduled_at'=>$data['scheduled_at'] ?? null,'description'=>$data['description'] ?? null]);
+            'batch_id'=>$data['batch_id'] ?? null,'subject_id'=>$data['subject_id'] ?? null,
+            'link'=>$data['link'] ?? null,'file_path'=>$data['file_path'] ?? null,
+            'scheduled_at'=>$data['scheduled_at'] ?? null,'status'=>$data['status'] ?? 'active',
+            'description'=>$data['description'] ?? null]);
         $this->ok('Class Content added: '.$data['title']);
         $this->form->fill([]);
     }
     public function tableData(): ?array {
         $rows = CourseContent::withoutGlobalScopes()->where('type','class_content')
             ->when($this->instituteId(), fn ($q) => $q->where('institute_id',$this->instituteId()))
-            ->orderByDesc('id')->get()
-            ->map(fn ($c) => [$c->title, $c->scheduled_at?->format('d/m/Y h:i A') ?? '-', $c->link ?? '-', $c->status])->all();
-        return ['headers'=>['Title','Schedule','Link','Status'],'rows'=>$rows];
+            ->with(['batch'=>fn($q)=>$q->withoutGlobalScopes(),'subject'=>fn($q)=>$q->withoutGlobalScopes()])
+            ->orderByDesc('scheduled_at')->orderByDesc('id')->get()
+            ->map(fn ($c) => [$c->title, $c->batch?->name ?? '-', $c->subject?->name ?? '-',
+                $c->scheduled_at?->format('d/m/Y h:i A') ?? '-',
+                $c->link ?? ($c->file_path ? 'File: '.$c->file_path : '-'), ucfirst($c->status)])->all();
+        return ['headers'=>['Title','Batch','Subject','Schedule','Link / File','Status'],'rows'=>$rows];
     }
 }

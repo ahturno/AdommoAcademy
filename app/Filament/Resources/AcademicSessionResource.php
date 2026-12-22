@@ -6,6 +6,7 @@ use App\Filament\Resources\AcademicSessionResource\Pages;
 use App\Modules\Academic\Models\AcademicSession;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -34,7 +35,7 @@ class AcademicSessionResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             TextInput::make('name')->label('Academic Session (e.g. 2027)')->required()->maxLength(50),
             DatePicker::make('starts_on')->label('Start Date')->required(),
             DatePicker::make('ends_on')->label('End Date')->required(),

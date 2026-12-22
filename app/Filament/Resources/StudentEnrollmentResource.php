@@ -7,6 +7,7 @@ use App\Filament\Resources\StudentEnrollmentResource\Pages;
 use App\Modules\Admission\Models\StudentEnrollment;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -34,7 +35,7 @@ class StudentEnrollmentResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             Select::make('student_id')->label('Student')->relationship('student', 'name_en')->required()->searchable()->preload(),
             Select::make('batch_id')->label('Batch')->relationship('batch', 'name')->required()->searchable()->preload(),
             Select::make('academic_session_id')->label('Academic Session')->relationship('academicSession', 'name')->required()->preload(),

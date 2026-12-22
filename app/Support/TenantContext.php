@@ -27,4 +27,36 @@ class TenantContext
     {
         self::$instituteId = null;
     }
+
+    /**
+     * The institute every form/record belongs to automatically.
+     * Buyer never picks an Institute in any form (only Branch):
+     * explicit tenant context first, then the logged-in user's
+     * institute, then the first institute as a safe fallback.
+     */
+    public static function resolveId(): ?int
+    {
+        if (self::$instituteId) {
+            return self::$instituteId;
+        }
+
+        $userInstituteId = null;
+        try {
+            $userInstituteId = auth()->user()?->institute_id;
+        } catch (\Throwable) {
+            $userInstituteId = null;
+        }
+        if ($userInstituteId) {
+            return (int) $userInstituteId;
+        }
+
+        try {
+            $first = \App\Modules\Platform\Models\Institute::withoutGlobalScopes()
+                ->orderBy('id')->value('id');
+
+            return $first ? (int) $first : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
 }

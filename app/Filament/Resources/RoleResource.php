@@ -3,6 +3,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\RoleResource\Pages;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -18,7 +19,7 @@ class RoleResource extends Resource {
  protected static ?string $navigationLabel = 'Roles';
  protected static ?string $pluralModelLabel = 'Roles';
  protected static ?string $modelLabel = 'Role';
- public static function form(Schema $schema): Schema { return $schema->components([Select::make('institute_id')->label('Institute')->relationship('institute','name'),TextInput::make('name')->label('Role Name')->required(),TextInput::make('slug')->label('Slug')->required(),Select::make('permissions')->label('Permissions')->relationship('permissions','name')->multiple()->preload()]); }
+ public static function form(Schema $schema): Schema { return $schema->components([Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),TextInput::make('name')->label('Role Name')->required(),TextInput::make('slug')->label('Slug')->required(),Select::make('permissions')->label('Permissions')->relationship('permissions','name')->multiple()->preload()]); }
  public static function table(Table $table): Table { return $table->columns([TextColumn::make('name')->label('Role')->searchable(),TextColumn::make('slug')->label('Slug'),TextColumn::make('permissions_count')->label('Permission')->counts('permissions')])->recordActions([EditAction::make()->label('Edit')]); }
  public static function getPages(): array { return ['index'=>Pages\ListRoles::route('/'),'create'=>Pages\CreateRole::route('/create'),'edit'=>Pages\EditRole::route('/{record}/edit')]; }
 }

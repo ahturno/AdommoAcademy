@@ -7,6 +7,8 @@ use App\Modules\Academic\Models\Batch;
 use App\Modules\Platform\Models\Institute;
 use App\Modules\Sms\Models\SmsTemplate;
 use App\Modules\Sms\Services\SmsService;
+use App\Support\TenantContext;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -52,34 +54,31 @@ class BulkSmsPage extends Page implements HasForms
         return $schema
             ->statePath('data')
             ->components([
-                Select::make('institute_id')->label('Institute')->required()->live()
-                    ->options(fn () => Institute::query()->pluck('name', 'id'))
-                    ->helperText(function (Get $get) {
-                        if (! $get('institute_id')) {
-                            return 'Select an institute to see the SMS balance.';
-                        }
-                        $wallet = app(SmsService::class)->ensureWallet(Institute::findOrFail($get('institute_id')));
-
-                        return "SMS Balance: {$wallet->balance_credits} credits".($wallet->isLowBalance() ? ' — low balance!' : '');
+                Placeholder::make('sms_balance')->label('SMS Balance')
+                    ->content(function () {
+                        $id = TenantContext::resolveId();
+                        if (! $id) return 'No institute found.';
+                        $wallet = app(SmsService::class)->ensureWallet(Institute::findOrFail($id));
+                        return "{$wallet->balance_credits} credits".($wallet->isLowBalance() ? ' — low balance!' : '');
                     }),
                 Select::make('audience_type')->label('Send To')->required()->live()
-                    ->options(['batch' => 'Guardians of a batch', 'class' => 'Guardians of all batches in a class']),
+                    ->options(['all' => 'Guardians of all active students', 'batch' => 'Guardians of a batch', 'class' => 'Guardians of all batches in a class']),
                 Select::make('batch_id')->label('Batch')->searchable()
                     ->visible(fn (Get $get) => $get('audience_type') === 'batch')
                     ->required(fn (Get $get) => $get('audience_type') === 'batch')
                     ->options(fn (Get $get) => Batch::withoutGlobalScopes()
-                        ->when($get('institute_id'), fn ($q) => $q->where('institute_id', $get('institute_id')))
+                        ->when(TenantContext::resolveId(), fn ($q, $id) => $q->where('institute_id', $id))
                         ->pluck('name', 'id')),
                 Select::make('academic_class_id')->label('Class')->searchable()
                     ->visible(fn (Get $get) => $get('audience_type') === 'class')
                     ->required(fn (Get $get) => $get('audience_type') === 'class')
                     ->options(fn (Get $get) => AcademicClass::withoutGlobalScopes()
-                        ->when($get('institute_id'), fn ($q) => $q->where('institute_id', $get('institute_id')))
+                        ->when(TenantContext::resolveId(), fn ($q, $id) => $q->where('institute_id', $id))
                         ->pluck('name', 'id')),
                 TextInput::make('title')->label('Title (shown in history)')->maxLength(200),
                 Select::make('sms_template_id')->label('Use a Template (optional)')->live()
                     ->options(fn (Get $get) => SmsTemplate::withoutGlobalScopes()
-                        ->when($get('institute_id'), fn ($q) => $q->where('institute_id', $get('institute_id')))
+                        ->when(TenantContext::resolveId(), fn ($q, $id) => $q->where('institute_id', $id))
                         ->where('is_active', true)->pluck('name', 'id'))
                     ->afterStateUpdated(function ($state, Set $set) {
                         if ($state && $template = SmsTemplate::withoutGlobalScopes()->find($state)) {
@@ -94,10 +93,13 @@ class BulkSmsPage extends Page implements HasForms
     public function submit(): void
     {
         $data = $this->form->getState();
-        $institute = Institute::findOrFail($data['institute_id']);
+        $institute = Institute::findOrFail(TenantContext::resolveId());
         $sms = app(SmsService::class);
 
-        if ($data['audience_type'] === 'class') {
+        if ($data['audience_type'] === 'all') {
+            $recipients = $sms->guardianRecipientsForInstitute($institute);
+            $audienceFilter = ['scope' => 'all'];
+        } elseif ($data['audience_type'] === 'class') {
             $class = AcademicClass::withoutGlobalScopes()->findOrFail($data['academic_class_id']);
             $recipients = $sms->guardianRecipientsForClass($institute, $class);
             $audienceFilter = ['academic_class_id' => $class->id];

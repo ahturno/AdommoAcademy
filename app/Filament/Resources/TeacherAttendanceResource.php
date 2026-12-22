@@ -2,6 +2,7 @@
 namespace App\Filament\Resources;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -21,7 +22,7 @@ class TeacherAttendanceResource extends Resource {
  protected static ?string $slug = 'teacher-attendance';
  protected static ?int $navigationSort = 42;
  public static function form(Schema $schema): Schema { return $schema->components([
-  Select::make('institute_id')->label('Institute')->relationship('institute','name')->required(),
+  Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
   Select::make('teacher_id')->label('Teacher')->relationship('teacher','name')->required()->searchable(),
   DatePicker::make('date')->label('Date')->required()->default(now()),
   Select::make('status')->label('Status')->options(TeacherAttendance::statusOptions())->required()->default('present'),

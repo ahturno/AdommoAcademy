@@ -8,6 +8,7 @@ use App\Filament\Resources\PaymentAccountResource\Pages;
 use App\Modules\Fee\Models\PaymentAccount;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -33,7 +34,7 @@ class PaymentAccountResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             Select::make('branch_id')->label('Branch')->relationship('branch', 'name')->searchable()->preload(),
             TextInput::make('name')->label('Account Name')->required()->maxLength(100)
                 ->helperText('e.g. Cash, bKash (Personal)'),

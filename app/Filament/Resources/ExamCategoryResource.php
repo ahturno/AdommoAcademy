@@ -4,6 +4,7 @@ use App\Filament\Resources\ExamCategoryResource\Pages;
 use App\Modules\Exam\Models\ExamCategory;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -18,7 +19,7 @@ class ExamCategoryResource extends Resource {
     protected static string|\UnitEnum|null $navigationGroup = 'Result Management';
     protected static ?int $navigationSort = 0;
     protected static ?string $navigationLabel = 'Exam Category';
-    public static function form(Schema $schema): Schema { return $schema->components([Select::make('institute_id')->label('Institute')->relationship('institute','name')->required()->searchable()->preload(),TextInput::make('name')->label('Category Name')->required()->maxLength(120),TextInput::make('slug')->label('Slug')->maxLength(40),Textarea::make('description')->label('Description')]); }
+    public static function form(Schema $schema): Schema { return $schema->components([Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),TextInput::make('name')->label('Category Name')->required()->maxLength(120),TextInput::make('slug')->label('Slug')->maxLength(40),Textarea::make('description')->label('Description')]); }
     public static function table(Table $table): Table {
         return $table->columns([TextColumn::make('name')->label('Category')->searchable(),TextColumn::make('slug')->label('Slug')])->recordActions([EditAction::make()->label('Edit')]);
     }

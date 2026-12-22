@@ -7,6 +7,7 @@ use App\Filament\Resources\FeeCategoryResource\Pages;
 use App\Modules\Fee\Models\FeeCategory;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -34,7 +35,7 @@ class FeeCategoryResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             TextInput::make('name')->label('Category Name')->required()->maxLength(100)
                 ->helperText('e.g. Monthly Tuition, Admission Fee, Exam Fee'),
             TextInput::make('slug')->label('Code (Slug)')->required()->maxLength(80)

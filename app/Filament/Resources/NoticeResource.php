@@ -3,6 +3,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\NoticeResource\Pages;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -18,7 +19,7 @@ class NoticeResource extends Resource {
  protected static ?string $navigationLabel = 'Notice List';
  protected static ?string $pluralModelLabel = 'Notices';
  protected static ?string $modelLabel = 'Notice';
- public static function form(Schema $schema): Schema { return $schema->components([Select::make('institute_id')->label('Institute')->relationship('institute','name')->required(),TextInput::make('title')->label('Title')->required(),Textarea::make('body')->label('Notice Body')->required(),Select::make('batch_id')->label('Batch (empty = for everyone)')->relationship('batch','name')->searchable(),Select::make('status')->label('Status')->options(['draft'=>'Draft','published'=>'Published'])->required(),DatePicker::make('expires_on')->label('Expiry Date')] ); }
+ public static function form(Schema $schema): Schema { return $schema->components([Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),TextInput::make('title')->label('Title')->required(),Textarea::make('body')->label('Notice Body')->required(),Select::make('batch_id')->label('Batch (empty = for everyone)')->relationship('batch','name')->searchable(),Select::make('status')->label('Status')->options(['draft'=>'Draft','published'=>'Published'])->required(),DatePicker::make('expires_on')->label('Expiry Date')] ); }
  public static function table(Table $table): Table { return $table->columns([TextColumn::make('title')->label('Title')->searchable(),TextColumn::make('batch.name')->label('Batch'),TextColumn::make('status')->label('Status')->badge(),TextColumn::make('created_at')->label('Date')->date()])->recordActions([EditAction::make()->label('Edit')]); }
  public static function getPages(): array { return ['index'=>Pages\ListNotices::route('/'),'create'=>Pages\CreateNotice::route('/create'),'edit'=>Pages\EditNotice::route('/{record}/edit')]; }
 }

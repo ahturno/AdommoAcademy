@@ -6,15 +6,23 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use App\Filament\Pages\BulkSmsPage;
+use App\Filament\Pages\ChangePasswordPage;
+use App\Filament\Pages\Dashboard;
+use App\Filament\Widgets\FinanceReviewWidget;
+use App\Filament\Widgets\MaterialsStockWidget;
+use App\Filament\Widgets\MonthlyFinanceChartWidget;
+use App\Filament\Widgets\QuickActionsWidget;
+use App\Filament\Widgets\YearlyFinanceWidget;
+use App\Modules\Sms\Models\SmsWallet;
+use Filament\Actions\Action;
 use Filament\Navigation\NavigationGroup;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\HtmlString;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use App\Filament\Widgets\OverviewStatsWidget;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -32,6 +40,17 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('ADOMMO ERP')
             ->login()
+            // Topbar user menu: Profile (built-in page) + Change Password + Logout (built-in).
+            ->profile()
+            ->userMenuItems([
+                Action::make('change-password')
+                    ->label('Change Password')
+                    ->icon('heroicon-o-key')
+                    ->url(fn (): string => ChangePasswordPage::getUrl()),
+            ])
+            // Topbar notification bell (database notifications).
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             ->colors([
                 'primary' => Color::hex('#0D3F73'),
                 'success' => Color::hex('#0EA968'),
@@ -74,6 +93,34 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString('<link rel="stylesheet" href="'.asset('css/adommo-theme.css').'">'),
             )
+            // SMS balance badge in the topbar, next to the notification bell.
+            ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+                function (): HtmlString {
+                    if (! auth()->check()) {
+                        return new HtmlString('');
+                    }
+
+                    try {
+                        $balance = (int) SmsWallet::withoutGlobalScopes()->sum('balance_credits');
+                        $low = SmsWallet::withoutGlobalScopes()
+                            ->whereColumn('balance_credits', '<=', 'low_balance_threshold')
+                            ->exists();
+                    } catch (\Throwable) {
+                        return new HtmlString('');
+                    }
+
+                    $color = $low ? '#DC4A4A' : '#0D3F73';
+
+                    return new HtmlString(
+                        '<a href="'.e(BulkSmsPage::getUrl()).'" title="SMS Balance — click to send SMS" '
+                        .'style="display:inline-flex;align-items:center;gap:.35rem;margin-inline-end:.5rem;'
+                        .'padding:.3rem .7rem;border-radius:9999px;font-size:.8rem;font-weight:600;'
+                        .'color:#fff;background:'.$color.';white-space:nowrap">SMS: '
+                        .number_format($balance).'</a>'
+                    );
+                },
+            )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
@@ -81,8 +128,12 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
+                QuickActionsWidget::class,
                 OverviewStatsWidget::class,
-                AccountWidget::class,
+                MonthlyFinanceChartWidget::class,
+                FinanceReviewWidget::class,
+                MaterialsStockWidget::class,
+                YearlyFinanceWidget::class,
             ])
             ->middleware([
                 DisableBladeIconComponents::class,

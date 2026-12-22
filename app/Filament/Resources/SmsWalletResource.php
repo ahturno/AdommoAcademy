@@ -54,7 +54,6 @@ class SmsWalletResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('institute.name')->label('Institute'),
                 TextColumn::make('balance_credits')->label('Balance (credits)')->sortable()
                     ->badge()
                     ->color(fn (SmsWallet $record) => $record->isLowBalance() ? 'danger' : 'success'),

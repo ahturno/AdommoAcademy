@@ -6,6 +6,7 @@ use App\Filament\Resources\GuardianResource\Pages;
 use App\Modules\Admission\Models\Guardian;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -32,7 +33,7 @@ class GuardianResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             TextInput::make('name')->label('Guardian Name')->required()->maxLength(150),
             Select::make('relation')->label('Relation')->options(['father' => 'Father', 'mother' => 'Mother', 'guardian' => 'Guardian'])->default('guardian')->required(),
             TextInput::make('phone')->label('Phone (SMS will be sent here)')->tel()->required()->maxLength(30),

@@ -7,6 +7,7 @@ use App\Filament\Resources\FeeStructureResource\Pages;
 use App\Modules\Fee\Models\FeeStructure;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -33,7 +34,7 @@ class FeeStructureResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
             Select::make('fee_category_id')->label('Fee Category')->relationship('feeCategory', 'name')->required()->preload(),
             Select::make('batch_id')->label('Batch (if specific)')->relationship('batch', 'name')->searchable()->preload()
                 ->helperText('If a batch is selected it applies to that batch only; if a class is selected it applies to all batches of that class.'),

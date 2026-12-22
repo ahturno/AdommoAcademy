@@ -356,6 +356,18 @@ class SmsService
         return $this->recipientsFromEnrollments($enrollments, ['class_name' => $class->name_bn ?: $class->name]);
     }
 
+    /** Guardians of every active student in the institute (bulk SMS "all"). */
+    public function guardianRecipientsForInstitute(Institute $institute): array
+    {
+        $enrollments = StudentEnrollment::withoutGlobalScopes()
+            ->where('student_enrollments.institute_id', $institute->id)
+            ->where('student_enrollments.status', EnrollmentStatus::Active)
+            ->with(['student.guardians', 'batch'])
+            ->get();
+
+        return $this->recipientsFromEnrollments($enrollments, []);
+    }
+
     private function recipientsFromEnrollments($enrollments, array $extraPlaceholders): array
     {
         $recipients = [];
