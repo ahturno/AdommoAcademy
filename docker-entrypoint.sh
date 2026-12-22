@@ -21,15 +21,31 @@ if ! php -r 'exit((isset($_SERVER["APP_KEY"]) && preg_match("/^base64:(.+)$/", $
     echo "APP_KEY missing/invalid format - generated a valid one for this boot."
 fi
 
+# Database guard: স্থায়ী database Supabase PostgreSQL। Blueprint sync বা
+# পুরনো dashboard value DB_CONNECTION=sqlite করে দিলে অথচ DB_HOST /
+# DB_DATABASE=postgres থেকে গেলে migrate fail করে (v6 deploy fail)।
+# Postgres-এর চিহ্ন (DB_HOST বা DB_DATABASE=postgres) থাকলে pgsql জোর করো।
+if [ "${DB_CONNECTION:-}" != "pgsql" ] && { [ -n "${DB_HOST:-}" ] || [ "${DB_DATABASE:-}" = "postgres" ]; }; then
+    echo "DB_CONNECTION=${DB_CONNECTION:-<empty>} but Postgres settings present - forced to pgsql."
+    DB_CONNECTION=pgsql
+    export DB_CONNECTION
+fi
+if [ "${DB_CONNECTION:-}" = "pgsql" ]; then
+    DB_PORT="${DB_PORT:-5432}"; export DB_PORT
+    DB_DATABASE="${DB_DATABASE:-postgres}"; export DB_DATABASE
+    DB_SSLMODE="${DB_SSLMODE:-require}"; export DB_SSLMODE
+fi
+
 # Session driver guard: "cookie" stores the whole Filament/Livewire session
 # in the browser cookie; it grows past Apache's header limit and every page
 # returns 400 Bad Request (phone included). Force database sessions even if
 # an old SESSION_DRIVER=cookie still exists in the hosting dashboard.
-# The sessions table already exists (default Laravel migration).
-if [ "${SESSION_DRIVER:-}" = "cookie" ]; then
+# The sessions table already exists (default Laravel migration) and lives
+# in the same Postgres database, so sessions survive restarts.
+if [ "${SESSION_DRIVER:-}" != "database" ]; then
     SESSION_DRIVER=database
     export SESSION_DRIVER
-    echo "SESSION_DRIVER=cookie is unsafe here - forced to database."
+    echo "SESSION_DRIVER forced to database (cookie sessions cause 400 header errors)."
 fi
 
 # Let browsers that already carry an oversized cookie reach Laravel once,

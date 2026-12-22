@@ -21,8 +21,24 @@ services:
         sync: false
       - key: LOG_CHANNEL
         value: stderr
+      # স্থায়ী database = Supabase PostgreSQL। এখানে sqlite লিখলে
+      # Blueprint sync dashboard-এর pgsql overwrite করে দেয়, অথচ
+      # DB_DATABASE=postgres থেকে যায় -> deploy fail (v6-তে হয়েছে)।
+      # তাই পুরো pgsql set এখানেই, শুধু password dashboard-এ (sync:false)।
       - key: DB_CONNECTION
-        value: sqlite
+        value: pgsql
+      - key: DB_HOST
+        value: aws-1-ap-northeast-2.pooler.supabase.com
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        value: postgres
+      - key: DB_USERNAME
+        value: postgres.xzlqxpttrotujedecgvi
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSLMODE
+        value: require
       # NEVER cookie: Filament/Livewire session data in a cookie grows past
       # Apache's 8KB header limit -> 400 Bad Request on every page.
       # Database driver keeps only a small session-id cookie in the browser.
