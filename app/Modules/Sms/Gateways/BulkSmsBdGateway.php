@@ -26,9 +26,9 @@ class BulkSmsBdGateway implements SmsGatewayInterface
     public function send(SmsMessage $message): SmsSendResult
     {
         if (empty(config('sms.bulksmsbd.api_key')) || empty(config('sms.bulksmsbd.sender_id'))) {
-            throw new DomainException('BulkSMSBD gateway configure করা হয়নি (API key / sender ID নেই)। SMS queue/log mode-এই থাকবে।');
+            throw new DomainException('BulkSMSBD gateway is not configured (no API key / sender ID). SMS will stay in queue/log mode.');
         }
 
-        throw new DomainException('BulkSMSBD gateway এখনো চালু করা হয়নি — মালিকের অনুমতি নিয়ে API integration বসাতে হবে।');
+        throw new DomainException('BulkSMSBD gateway is not enabled yet — API integration requires the owner\'s permission.');
     }
 }

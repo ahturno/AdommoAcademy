@@ -127,7 +127,7 @@ it('warns and skips students whose monthly fee is not set anywhere', function ()
     expect($result['created'])->toBe(0)
         ->and($result['skipped'])->toBe(1)
         ->and($result['warnings'])->not->toBeEmpty()
-        ->and($result['warnings'][0])->toContain('মাসিক ফি নির্ধারণ করা নেই');
+        ->and($result['warnings'][0])->toContain('monthly fee is not set');
 });
 
 it('receives partial payment with receipt number, allocation, ledger and receipt SMS queue', function () {
@@ -198,11 +198,11 @@ it('blocks payment larger than total due and payment without any due', function 
     $fee = app(FeeService::class);
 
     expect(fn () => $fee->receivePayment($admitted['student'], 100, $account))
-        ->toThrow(DomainException::class, 'কোনো বকেয়া নেই');
+        ->toThrow(DomainException::class, 'has no outstanding dues');
 
     $fee->generateMonthlyInvoices($institute, '2027-01', $batch);
     expect(fn () => $fee->receivePayment($admitted['student'], 501, $account))
-        ->toThrow(DomainException::class, 'বেশি হতে পারে না')
+        ->toThrow(DomainException::class, 'cannot exceed total dues')
         ->and(FeePayment::count())->toBe(0);
 });
 
@@ -401,7 +401,7 @@ it('log gateway keeps messages queued and never sends real SMS', function () {
     expect($sms->processQueued($institute)['processed'])->toBe(0);
 
     // BulkSMSBD adapter configure ছাড়া স্পষ্ট error — ভুল করে খরচ হবে না
-    expect(fn () => (new BulkSmsBdGateway)->send($message))->toThrow(DomainException::class, 'configure করা হয়নি');
+    expect(fn () => (new BulkSmsBdGateway)->send($message))->toThrow(DomainException::class, 'is not configured');
 });
 
 // -------------------------------------------------------------- attendance
@@ -479,7 +479,7 @@ it('rejects attendance for students outside the batch', function () {
 
     expect(fn () => app(AttendanceService::class)->markAttendance($batch, '2027-01-07', [
         $outsider['student']->id => AttendanceStatus::Present,
-    ]))->toThrow(DomainException::class, 'সক্রিয় শিক্ষার্থী নয়');
+    ]))->toThrow(DomainException::class, 'not active students of this batch');
 });
 
 // ---------------------------------------------------------- tenant isolation

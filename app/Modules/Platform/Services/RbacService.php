@@ -8,16 +8,16 @@ use Illuminate\Support\Facades\DB;
 /** Role/Permission (ERD Section 4): preset seed + data-driven permission. */
 class RbacService {
  public const PERMISSIONS = [
-  'dashboard.view'=>['dashboard','ড্যাশবোর্ড দেখা'],'admission.manage'=>['admission','ভর্তি ব্যবস্থাপনা'],
-  'student.view'=>['student','শিক্ষার্থী দেখা'],'student.manage'=>['student','শিক্ষার্থী ব্যবস্থাপনা'],
-  'attendance.mark'=>['attendance','হাজিরা দেওয়া'],'attendance.view'=>['attendance','হাজিরা দেখা'],
-  'fee.receive'=>['fee','ফি গ্রহণ'],'fee.view'=>['fee','ফি/বকেয়া দেখা'],'fee.manage'=>['fee','ফি সেটআপ'],
-  'sms.send'=>['sms','SMS পাঠানো'],'sms.wallet'=>['sms','SMS ওয়ালেট'],
-  'exam.manage'=>['exam','পরীক্ষা ব্যবস্থাপনা'],'exam.marks_entry'=>['exam','নম্বর এন্ট্রি'],'exam.view'=>['exam','ফল দেখা'],
-  'teacher.manage'=>['hr','শিক্ষক ব্যবস্থাপনা'],'salary.manage'=>['hr','বেতন ব্যবস্থাপনা'],
-  'notice.manage'=>['notice','নোটিশ ব্যবস্থাপনা'],'settings.manage'=>['settings','সেটিংস'],
-  'roles.manage'=>['settings','Role/Permission'],'reports.view'=>['reports','রিপোর্ট দেখা'],
-  'student_panel.view'=>['student_panel','স্টুডেন্ট প্যানেল'],
+  'dashboard.view'=>['dashboard','View Dashboard'],'admission.manage'=>['admission','Manage Admission'],
+  'student.view'=>['student','View Students'],'student.manage'=>['student','Manage Students'],
+  'attendance.mark'=>['attendance','Mark Attendance'],'attendance.view'=>['attendance','View Attendance'],
+  'fee.receive'=>['fee','Receive Fees'],'fee.view'=>['fee','View Fees/Dues'],'fee.manage'=>['fee','Fee Setup'],
+  'sms.send'=>['sms','Send SMS'],'sms.wallet'=>['sms','SMS Wallet'],
+  'exam.manage'=>['exam','Manage Exams'],'exam.marks_entry'=>['exam','Enter Marks'],'exam.view'=>['exam','View Results'],
+  'teacher.manage'=>['hr','Manage Teachers'],'salary.manage'=>['hr','Manage Salary'],
+  'notice.manage'=>['notice','Manage Notices'],'settings.manage'=>['settings','Settings'],
+  'roles.manage'=>['settings','Role/Permission'],'reports.view'=>['reports','View Reports'],
+  'student_panel.view'=>['student_panel','Student Panel'],
  ];
  public const PRESETS = [
   'super-admin'=>['SaaS Super Admin','*'],
@@ -31,7 +31,7 @@ class RbacService {
  ];
  public function ensurePresets(?Institute $institute=null): void {
   foreach (self::PERMISSIONS as $key=>[$module,$name]) {
-   Permission::firstOrCreate(['key'=>$key],['module'=>$module,'name'=>$name]);
+   Permission::updateOrCreate(['key'=>$key],['module'=>$module,'name'=>$name]);
   }
   foreach (self::PRESETS as $slug=>[$name,$perms]) {
    $role = Role::withoutGlobalScopes()->firstOrCreate(

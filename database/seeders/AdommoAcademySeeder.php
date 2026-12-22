@@ -37,7 +37,7 @@ class AdommoAcademySeeder extends Seeder
 
         $branch = Branch::updateOrCreate(
             ['institute_id' => $institute->id, 'code' => 'RNG-MAIN'],
-            ['name' => 'রংপুর প্রধান শাখা', 'address' => 'রংপুর', 'is_main' => true, 'status' => 'active'],
+            ['name' => 'Rangpur Main Branch', 'address' => 'Rangpur', 'is_main' => true, 'status' => 'active'],
         );
 
         $session = AcademicSession::updateOrCreate(

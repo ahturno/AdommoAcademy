@@ -101,7 +101,7 @@ it('warns and waitlists when the batch is full instead of blocking (soft capacit
 
     expect($third['enrollment']->status)->toBe(EnrollmentStatus::Waitlisted)
         ->and($third['warnings'])->not->toBeEmpty()
-        ->and($third['warnings'][0])->toContain('পূর্ণ')
+        ->and($third['warnings'][0])->toContain('is full')
         ->and($batch->activeStudentCount())->toBe(2);
 });
 

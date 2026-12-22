@@ -51,13 +51,13 @@ class AttendanceService
     public function markAttendance(Batch $batch, string $date, array $statusByStudentId, array $options = []): array
     {
         if ($statusByStudentId === []) {
-            throw new DomainException('অন্তত একজন শিক্ষার্থীর উপস্থিতি দিতে হবে।');
+            throw new DomainException('Attendance must be marked for at least one student.');
         }
         $roster = $this->batchRoster($batch);
         $rosterStudentIds = $roster->pluck('student_id')->all();
         $invalid = array_diff(array_keys($statusByStudentId), $rosterStudentIds);
         if ($invalid !== []) {
-            throw new DomainException('এই batch-এর সক্রিয় শিক্ষার্থী নয় এমন student_id দেওয়া হয়েছে: '.implode(', ', $invalid));
+            throw new DomainException('Student IDs that are not active students of this batch were given: '.implode(', ', $invalid));
         }
 
         $subjectId = $options['subject_id'] ?? null;

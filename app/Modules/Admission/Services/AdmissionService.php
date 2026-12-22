@@ -34,7 +34,7 @@ class AdmissionService
     public function admit(Institute $institute, Batch $batch, array $studentData, ?array $guardianData = null, array $options = []): array
     {
         if ($batch->institute_id !== $institute->id) {
-            throw new DomainException('Batch-টি এই institute-এর নয়।');
+            throw new DomainException('This batch does not belong to this institute.');
         }
 
         return DB::transaction(function () use ($institute, $batch, $studentData, $guardianData, $options) {
@@ -47,7 +47,7 @@ class AdmissionService
                 ->where(fn ($q) => $q->where('phone', $phone)->orWhere('whatsapp_phone', $phone))
                 ->where('name_en', $studentData['name_en'] ?? '')
                 ->exists()) {
-                $warnings[] = 'একই নাম ও phone-এ আগেই একজন শিক্ষার্থী আছে — duplicate কিনা যাচাই করুন।';
+                $warnings[] = 'A student with the same name and phone already exists — please check for duplicates.';
             }
 
             $student = Student::create(array_merge($studentData, [
@@ -104,7 +104,7 @@ class AdmissionService
     public function enroll(Student $student, Batch $batch, array $options = []): array
     {
         if ($student->institute_id !== $batch->institute_id) {
-            throw new DomainException('শিক্ষার্থী ও batch ভিন্ন institute-এর।');
+            throw new DomainException('The student and batch belong to different institutes.');
         }
 
         $exists = StudentEnrollment::withoutGlobalScopes()
@@ -113,7 +113,7 @@ class AdmissionService
             ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Waitlisted])
             ->exists();
         if ($exists) {
-            throw new DomainException('এই শিক্ষার্থী ইতিমধ্যে এই batch-এ সক্রিয়/অপেক্ষমাণ আছে।');
+            throw new DomainException('This student is already active/waitlisted in this batch.');
         }
 
         [$status, $warning] = $this->resolveEnrollmentStatus($batch, (bool) ($options['force_over_capacity'] ?? false));
@@ -189,21 +189,21 @@ class AdmissionService
             return [EnrollmentStatus::Active, null];
         }
 
-        $warning = "Batch \"{$batch->name}\" পূর্ণ ({$batch->activeStudentCount()}/{$batch->capacity})।";
+        $warning = "Batch \"{$batch->name}\" is full ({$batch->activeStudentCount()}/{$batch->capacity}).";
 
         if ($forceOverCapacity && $batch->allow_over_capacity) {
-            return [EnrollmentStatus::Active, $warning.' Capacity-র বেশি ভর্তি করা হলো (soft limit)।'];
+            return [EnrollmentStatus::Active, $warning.' Admitted over capacity (soft limit).'];
         }
 
         if ($batch->waitlist_enabled) {
-            return [EnrollmentStatus::Waitlisted, $warning.' শিক্ষার্থী waitlist-এ রাখা হলো।'];
+            return [EnrollmentStatus::Waitlisted, $warning.' Student placed on the waitlist.'];
         }
 
         if ($batch->allow_over_capacity) {
-            return [EnrollmentStatus::Active, $warning.' Capacity-র বেশি ভর্তি করা হলো (soft limit)।'];
+            return [EnrollmentStatus::Active, $warning.' Admitted over capacity (soft limit).'];
         }
 
-        throw new DomainException($warning.' এই batch-এ over-capacity বা waitlist কোনোটাই চালু নেই।');
+        throw new DomainException($warning.' Neither over-capacity admission nor waitlist is enabled for this batch.');
     }
 
     /** যেমন STU-2026-0001 — institute অনুযায়ী ক্রমিক, মুছে ফেলা code-ও আবার ব্যবহার হবে না */

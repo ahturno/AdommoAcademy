@@ -9,6 +9,6 @@ class InsufficientSmsBalanceException extends DomainException
 {
     public function __construct(public readonly int $needed, public readonly int $available)
     {
-        parent::__construct("SMS wallet-এ balance যথেষ্ট নয়: দরকার {$needed} credit, আছে {$available} credit। আগে balance যোগ করুন।");
+        parent::__construct("Insufficient SMS wallet balance: {$needed} credits needed, {$available} available. Please add balance first.");
     }
 }

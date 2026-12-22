@@ -42,11 +42,11 @@ class SmsService
 {
     /** বাংলা default template (ERD 99) — institute পরে নিজে বদলাতে পারবে */
     public const DEFAULT_TEMPLATES = [
-        'absent' => ['অনুপস্থিতির SMS', 'আসসালামু আলাইকুম। {{student_name}} আজ {{date}} তারিখে {{institute_name}}-এর {{batch_name}} ব্যাচের ক্লাসে অনুপস্থিত ছিল। অনুগ্রহ করে খোঁজ নিন।'],
-        'result' => ['ফলাফলের SMS', 'আসসালামু আলাইকুম। {{student_name}}-এর {{exam_name}} পরীক্ষার ফলাফল: {{result}}। — {{institute_name}}'],
-        'fee_due' => ['ফি বকেয়ার SMS', 'আসসালামু আলাইকুম। {{student_name}}-এর {{billing_month}} মাসের ফি বকেয়া {{due_amount}} টাকা। পরিশোধের শেষ তারিখ {{due_date}}। — {{institute_name}}'],
-        'fee_receipt' => ['ফি রসিদের SMS', 'আসসালামু আলাইকুম। {{student_name}}-এর ফি বাবদ {{amount}} টাকা পাওয়া গেছে। রসিদ নং {{receipt_number}}, বর্তমান বকেয়া {{due_amount}} টাকা। ধন্যবাদ। — {{institute_name}}'],
-        'welcome' => ['স্বাগতম SMS', 'আসসালামু আলাইকুম। {{institute_name}}-এ {{student_name}}-কে স্বাগতম! ব্যাচ: {{batch_name}}। যেকোনো প্রয়োজনে যোগাযোগ করুন।'],
+        'absent' => ['Absent SMS', 'আসসালামু আলাইকুম। {{student_name}} আজ {{date}} তারিখে {{institute_name}}-এর {{batch_name}} ব্যাচের ক্লাসে অনুপস্থিত ছিল। অনুগ্রহ করে খোঁজ নিন।'],
+        'result' => ['Result SMS', 'আসসালামু আলাইকুম। {{student_name}}-এর {{exam_name}} পরীক্ষার ফলাফল: {{result}}। — {{institute_name}}'],
+        'fee_due' => ['Fee Due SMS', 'আসসালামু আলাইকুম। {{student_name}}-এর {{billing_month}} মাসের ফি বকেয়া {{due_amount}} টাকা। পরিশোধের শেষ তারিখ {{due_date}}। — {{institute_name}}'],
+        'fee_receipt' => ['Fee Receipt SMS', 'আসসালামু আলাইকুম। {{student_name}}-এর ফি বাবদ {{amount}} টাকা পাওয়া গেছে। রসিদ নং {{receipt_number}}, বর্তমান বকেয়া {{due_amount}} টাকা। ধন্যবাদ। — {{institute_name}}'],
+        'welcome' => ['Welcome SMS', 'আসসালামু আলাইকুম। {{institute_name}}-এ {{student_name}}-কে স্বাগতম! ব্যাচ: {{batch_name}}। যেকোনো প্রয়োজনে যোগাযোগ করুন।'],
     ];
 
     public function ensureWallet(Institute $institute): SmsWallet
@@ -61,10 +61,13 @@ class SmsService
     public function ensureDefaultTemplates(Institute $institute): void
     {
         foreach (self::DEFAULT_TEMPLATES as $trigger => [$name, $body]) {
-            SmsTemplate::withoutGlobalScopes()->firstOrCreate(
+            $template = SmsTemplate::withoutGlobalScopes()->firstOrCreate(
                 ['institute_id' => $institute->id, 'trigger_type' => $trigger, 'language' => 'bn', 'is_system' => true],
                 ['name' => $name, 'body' => $body, 'is_active' => true],
             );
+            if ($template->name !== $name) {
+                $template->update(['name' => $name]);
+            }
         }
     }
 
@@ -84,7 +87,7 @@ class SmsService
     public function requestBalanceAdd(Institute $institute, int $credits, ?float $amountPaid = null, ?PaymentMethod $method = null, ?string $reference = null, ?string $notes = null): SmsWalletTransaction
     {
         if ($credits <= 0) {
-            throw new DomainException('SMS credit অবশ্যই ধনাত্মক হতে হবে।');
+            throw new DomainException('SMS credit must be positive.');
         }
         $wallet = $this->ensureWallet($institute);
 
@@ -108,7 +111,7 @@ class SmsService
         return DB::transaction(function () use ($transaction, $approver) {
             $transaction = SmsWalletTransaction::withoutGlobalScopes()->lockForUpdate()->findOrFail($transaction->id);
             if ($transaction->status !== SmsWalletTransactionStatus::Pending) {
-                throw new DomainException('শুধু pending balance-add অনুমোদন করা যায়।');
+                throw new DomainException('Only a pending balance-add can be approved.');
             }
             $wallet = SmsWallet::withoutGlobalScopes()->lockForUpdate()->findOrFail($transaction->sms_wallet_id);
 
@@ -129,7 +132,7 @@ class SmsService
     public function rejectBalanceAdd(SmsWalletTransaction $transaction, ?User $approver = null, ?string $reason = null): SmsWalletTransaction
     {
         if ($transaction->status !== SmsWalletTransactionStatus::Pending) {
-            throw new DomainException('শুধু pending balance-add প্রত্যাখ্যান করা যায়।');
+            throw new DomainException('Only a pending balance-add can be rejected.');
         }
         $transaction->update([
             'status' => SmsWalletTransactionStatus::Failed,
@@ -144,7 +147,7 @@ class SmsService
     public function adjustCredits(Institute $institute, int $credits, SmsWalletTransactionType $type = SmsWalletTransactionType::Adjustment, ?string $notes = null): SmsWalletTransaction
     {
         if ($credits === 0) {
-            throw new DomainException('সমন্বয়ের credit শূন্য হতে পারে না।');
+            throw new DomainException('Adjustment credit cannot be zero.');
         }
         $this->ensureWallet($institute);
 
@@ -202,7 +205,7 @@ class SmsService
     {
         $phone = trim($phone);
         if ($phone === '' || trim($body) === '') {
-            throw new DomainException('SMS-এর phone ও message দুটোই লাগবে।');
+            throw new DomainException('Both phone and message are required for SMS.');
         }
         $this->ensureWallet($institute);
         $segments = self::segmentCount($body);
@@ -210,7 +213,7 @@ class SmsService
         return DB::transaction(function () use ($institute, $phone, $body, $trigger, $options, $segments) {
             $wallet = SmsWallet::withoutGlobalScopes()->where('institute_id', $institute->id)->lockForUpdate()->firstOrFail();
             if ($wallet->status !== SmsWalletStatus::Active) {
-                throw new DomainException('SMS wallet স্থগিত আছে — SMS queue করা যাবে না।');
+                throw new DomainException('SMS wallet is suspended — SMS cannot be queued.');
             }
             if ($wallet->balance_credits < $segments) {
                 throw new InsufficientSmsBalanceException($segments, $wallet->balance_credits);
@@ -296,7 +299,7 @@ class SmsService
             $targets[] = ['phone' => $student->phone, 'name' => $student->name_en, 'guardian_id' => null, 'type' => 'student'];
         }
         if ($targets === []) {
-            return ['queued' => 0, 'warnings' => ["{$student->name_en}-এর guardian/student phone নেই — SMS queue হয়নি।"]];
+            return ['queued' => 0, 'warnings' => ["{$student->name_en} has no guardian/student phone — SMS was not queued."]];
         }
 
         $queued = 0;
@@ -508,7 +511,7 @@ class SmsService
                             'balance_after' => $wallet->balance_credits,
                             'status' => SmsWalletTransactionStatus::Completed,
                             'related_sms_message_id' => $message->id,
-                            'notes' => 'SMS পাঠানো ব্যর্থ — credit ফেরত',
+                            'notes' => 'SMS sending failed — credit refunded',
                         ]);
                     }
                 });

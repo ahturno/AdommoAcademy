@@ -43,11 +43,11 @@ use Illuminate\Support\Facades\DB;
 class FeeService
 {
     public const DEFAULT_CATEGORIES = [
-        ['ভর্তি ফি', 'admission', false, 1],
-        ['মাসিক বেতন', 'monthly_tuition', true, 2],
-        ['পরীক্ষার ফি', 'exam', false, 3],
-        ['বই/শিট (material)', 'material', false, 4],
-        ['অন্যান্য', 'other', false, 5],
+        ['Admission Fee', 'admission', false, 1],
+        ['Monthly Tuition', 'monthly_tuition', true, 2],
+        ['Exam Fee', 'exam', false, 3],
+        ['Books/Sheets (Material)', 'material', false, 4],
+        ['Other', 'other', false, 5],
     ];
 
     public function __construct(private readonly SmsService $sms) {}
@@ -56,15 +56,18 @@ class FeeService
     public function ensureDefaults(Institute $institute): void
     {
         foreach (self::DEFAULT_CATEGORIES as [$name, $slug, $recurring, $sort]) {
-            FeeCategory::withoutGlobalScopes()->firstOrCreate(
+            FeeCategory::withoutGlobalScopes()->updateOrCreate(
                 ['institute_id' => $institute->id, 'slug' => $slug],
                 ['name' => $name, 'is_recurring' => $recurring, 'sort_order' => $sort, 'status' => 'active'],
             );
         }
-        PaymentAccount::withoutGlobalScopes()->firstOrCreate(
-            ['institute_id' => $institute->id, 'type' => PaymentAccountType::Cash->value, 'name' => 'নগদ ক্যাশ'],
-            ['opening_balance' => 0, 'current_balance' => 0, 'status' => 'active'],
+        $cash = PaymentAccount::withoutGlobalScopes()->firstOrCreate(
+            ['institute_id' => $institute->id, 'type' => PaymentAccountType::Cash->value],
+            ['name' => 'Cash', 'opening_balance' => 0, 'current_balance' => 0, 'status' => 'active'],
         );
+        if ($cash->name === 'নগদ ক্যাশ') {
+            $cash->update(['name' => 'Cash']);
+        }
     }
 
     public function monthlyTuitionCategory(Institute $institute): FeeCategory
@@ -86,7 +89,7 @@ class FeeService
     public function createInvoice(Student $student, array $items, array $options = []): FeeInvoice
     {
         if ($items === []) {
-            throw new DomainException('Invoice-এ অন্তত একটি item লাগবে।');
+            throw new DomainException('An invoice must have at least one item.');
         }
 
         return DB::transaction(function () use ($student, $items, $options) {
@@ -98,12 +101,12 @@ class FeeService
                     ->where('institute_id', $student->institute_id)
                     ->find($item['fee_category_id']);
                 if (! $category) {
-                    throw new DomainException('Fee category-টি এই institute-এর নয়।');
+                    throw new DomainException('This fee category does not belong to this institute.');
                 }
                 $amount = $this->money($item['amount']);
                 $discount = $this->money($item['discount_amount'] ?? 0);
                 if ($amount <= 0 || $discount < 0 || $discount > $amount) {
-                    throw new DomainException('Item-এর amount ধনাত্মক এবং discount amount-এর বেশি হতে পারবে না।');
+                    throw new DomainException('Item amount must be positive and discount cannot exceed the amount.');
                 }
                 $subtotal += $amount;
                 $itemDiscount += $discount;
@@ -114,7 +117,7 @@ class FeeService
             $discountTotal = $this->money($itemDiscount + $extraDiscount);
             $total = $this->money($subtotal - $discountTotal);
             if ($total < 0) {
-                throw new DomainException('মোট ছাড় invoice-এর মোট টাকার বেশি হতে পারে না।');
+                throw new DomainException('Total discount cannot exceed the invoice total.');
             }
 
             $issueDate = $options['issue_date'] ?? now()->toDateString();
@@ -161,10 +164,10 @@ class FeeService
     public function generateMonthlyInvoices(Institute $institute, string $billingMonth, ?Batch $batch = null, int $dueDay = 10): array
     {
         if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $billingMonth)) {
-            throw new DomainException('Billing month YYYY-MM আকারে দিতে হবে (যেমন 2027-01)।');
+            throw new DomainException('Billing month must be in YYYY-MM format (e.g. 2027-01).');
         }
         if ($batch && $batch->institute_id !== $institute->id) {
-            throw new DomainException('Batch-টি এই institute-এর নয়।');
+            throw new DomainException('This batch does not belong to this institute.');
         }
         $category = $this->monthlyTuitionCategory($institute);
         $monthStart = Carbon::createFromFormat('Y-m-d', $billingMonth.'-01');
@@ -203,7 +206,7 @@ class FeeService
                     ? (float) $enrollment->monthly_fee_amount
                     : $this->structureAmount($institute, $category, $enrollment, $monthStart);
                 if ($amount === null || $amount <= 0) {
-                    $warnings[] = "{$student->name_en} ({$enrollment->batch?->name}): মাসিক ফি নির্ধারণ করা নেই — enrollment-এ fee বা fee structure বসান।";
+                    $warnings[] = "{$student->name_en} ({$enrollment->batch?->name}): monthly fee is not set — set a fee on the enrollment or add a fee structure.";
 
                     continue;
                 }
@@ -212,7 +215,7 @@ class FeeService
                     'fee_category_id' => $category->id,
                     'amount' => $amount,
                     'discount_amount' => $discount,
-                    'description' => "{$billingMonth} মাসের বেতন — {$enrollment->batch?->name}",
+                    'description' => "Tuition for {$billingMonth} — {$enrollment->batch?->name}",
                 ];
             }
             if ($items === []) {
@@ -265,10 +268,10 @@ class FeeService
     {
         $amount = $this->money($amount);
         if ($amount <= 0) {
-            throw new DomainException('Payment-এর টাকা ধনাত্মক হতে হবে।');
+            throw new DomainException('Payment amount must be positive.');
         }
         if ($account->institute_id !== $student->institute_id) {
-            throw new DomainException('Payment account-টি এই institute-এর নয়।');
+            throw new DomainException('This payment account does not belong to this institute.');
         }
 
         $payment = DB::transaction(function () use ($student, $amount, $account, $method, $options) {
@@ -283,10 +286,10 @@ class FeeService
 
             $totalDue = $this->money($invoices->sum(fn ($i) => (float) $i->due_amount));
             if ($totalDue <= 0) {
-                throw new DomainException("{$student->name_en}-এর কোনো বকেয়া নেই — payment নেওয়ার আগে invoice তৈরি করুন।");
+                throw new DomainException("{$student->name_en} has no outstanding dues — create an invoice before receiving payment.");
             }
             if ($amount > $totalDue + 0.001) {
-                throw new DomainException("Payment ({$amount} টাকা) মোট বকেয়া ({$totalDue} টাকা)-এর বেশি হতে পারে না। Advance নিতে হলে আগে পরের মাসের invoice তৈরি করুন।");
+                throw new DomainException("Payment (Tk {$amount}) cannot exceed total dues (Tk {$totalDue}). To take an advance, create next month's invoice first.");
             }
 
             $paidOn = $options['paid_on'] ?? now()->toDateString();
@@ -322,7 +325,7 @@ class FeeService
             }
 
             $this->postLedger($account, AccountTransactionDirection::In, $amount, 'fee_payment', $payment->id, $paidOn,
-                "ফি জমা — {$student->name_en} (রসিদ {$payment->receipt_number})", $student->branch_id, $options['received_by'] ?? null);
+                "Fee received — {$student->name_en} (receipt {$payment->receipt_number})", $student->branch_id, $options['received_by'] ?? null);
 
             return $payment->refresh();
         });
@@ -349,7 +352,7 @@ class FeeService
         return DB::transaction(function () use ($payment, $reason, $cancelledBy) {
             $payment = FeePayment::withoutGlobalScopes()->lockForUpdate()->findOrFail($payment->id);
             if ($payment->status === FeePaymentStatus::Cancelled) {
-                throw new DomainException('এই payment আগেই বাতিল করা হয়েছে।');
+                throw new DomainException('This payment has already been cancelled.');
             }
             $payment->update([
                 'status' => FeePaymentStatus::Cancelled,
@@ -360,7 +363,7 @@ class FeeService
 
             $account = PaymentAccount::withoutGlobalScopes()->findOrFail($payment->payment_account_id);
             $this->postLedger($account, AccountTransactionDirection::Out, (float) $payment->amount, 'fee_payment_reversal', $payment->id,
-                now()->toDateString(), "ফি জমা বাতিল — রসিদ {$payment->receipt_number}".($reason ? " ({$reason})" : ''),
+                now()->toDateString(), "Fee payment cancelled — receipt {$payment->receipt_number}".($reason ? " ({$reason})" : ''),
                 $payment->branch_id, $cancelledBy?->id);
 
             foreach ($payment->allocations()->with('invoice')->get() as $allocation) {
@@ -381,15 +384,15 @@ class FeeService
         return DB::transaction(function () use ($invoice, $amount, $reason) {
             $invoice = FeeInvoice::withoutGlobalScopes()->lockForUpdate()->findOrFail($invoice->id);
             if ($invoice->status === FeeInvoiceStatus::Cancelled) {
-                throw new DomainException('বাতিল invoice-এ ছাড় দেওয়া যাবে না।');
+                throw new DomainException('Discount cannot be applied to a cancelled invoice.');
             }
             if ($amount <= 0 || $amount > (float) $invoice->due_amount + 0.001) {
-                throw new DomainException("ছাড় বকেয়া ({$invoice->due_amount} টাকা)-এর মধ্যে হতে হবে।");
+                throw new DomainException("Discount must be within the due amount (Tk {$invoice->due_amount}).");
             }
             $invoice->discount_amount = $this->money((float) $invoice->discount_amount + $amount);
             $invoice->total_amount = $this->money((float) $invoice->total_amount - $amount);
             if ($reason) {
-                $invoice->notes = trim(($invoice->notes ?? '')."\nছাড়/মওকুফ {$amount} টাকা: {$reason}");
+                $invoice->notes = trim(($invoice->notes ?? '')."\nDiscount/waiver Tk {$amount}: {$reason}");
             }
             $invoice->save();
 
@@ -399,17 +402,17 @@ class FeeService
 
     public function waiveInvoice(FeeInvoice $invoice, ?string $reason = null): FeeInvoice
     {
-        return $this->applyDiscount($invoice, (float) $invoice->due_amount, $reason ?? 'সম্পূর্ণ মওকুফ');
+        return $this->applyDiscount($invoice, (float) $invoice->due_amount, $reason ?? 'Full waiver');
     }
 
     public function cancelInvoice(FeeInvoice $invoice, ?string $reason = null): FeeInvoice
     {
         if ((float) $invoice->paid_amount > 0) {
-            throw new DomainException('যে invoice-এ payment হয়েছে তা বাতিল করা যাবে না — আগে payment বাতিল করুন।');
+            throw new DomainException('An invoice with payments cannot be cancelled — cancel the payment first.');
         }
         $invoice->update([
             'status' => FeeInvoiceStatus::Cancelled,
-            'notes' => trim(($invoice->notes ?? '')."\nবাতিল: ".($reason ?? '')),
+            'notes' => trim(($invoice->notes ?? '')."\nCancelled: ".($reason ?? '')),
         ]);
 
         return $invoice->refresh();

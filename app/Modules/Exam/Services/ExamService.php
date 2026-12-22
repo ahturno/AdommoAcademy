@@ -27,9 +27,9 @@ class ExamService {
   };
  }
  public function enterMark(ExamPaper $paper,Student $student,?float $mcq=null,?float $written=null,bool $absent=false,?User $by=null,?int $batchId=null): ExamMark {
-  if ($paper->institute_id!==$student->institute_id) throw new DomainException('অন্য প্রতিষ্ঠানের শিক্ষার্থীর নম্বর দেওয়া যাবে না।');
+  if ($paper->institute_id!==$student->institute_id) throw new DomainException('Marks cannot be entered for a student of another institute.');
   $total = $absent ? 0.0 : (float)($mcq??0)+(float)($written??0);
-  if (!$absent && $total>(float)$paper->full_marks) throw new DomainException('মোট নম্বর পূর্ণমানের বেশি হতে পারে না।');
+  if (!$absent && $total>(float)$paper->full_marks) throw new DomainException('Total marks cannot exceed full marks.');
   $percent = (float)$paper->full_marks>0 ? $total/(float)$paper->full_marks*100 : 0;
   [$grade,$point] = $absent ? ['F',0.0] : self::gradeFor($percent);
   return ExamMark::withoutGlobalScopes()->updateOrCreate(

@@ -21,7 +21,7 @@ class LogSmsGateway implements SmsGatewayInterface
 
     public function send(SmsMessage $message): SmsSendResult
     {
-        Log::info('[SMS log mode] আসল SMS পাঠানো হয়নি, queue-তে আছে', [
+        Log::info('[SMS log mode] Real SMS not sent, message is queued', [
             'sms_message_id' => $message->id,
             'institute_id' => $message->institute_id,
             'phone' => $message->recipient_phone,

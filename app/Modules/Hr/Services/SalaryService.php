@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /** Teacher salary: assignment rate থেকে মাসিক বেতন, ledger payment। */
 class SalaryService {
  public function generateMonthly(Teacher $teacher,string $month,float $bonus=0,float $deduction=0,float $advance=0): SalaryRecord {
-  if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$month)) throw new DomainException('মাস YYYY-MM আকারে হতে হবে।');
+  if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$month)) throw new DomainException('Month must be in YYYY-MM format.');
   $base=0.0;
   foreach ($teacher->assignments()->withoutGlobalScopes()->where('status','active')->with('batch')->get() as $a) {
    $base += match ($a->payment_type) {
@@ -27,10 +27,10 @@ class SalaryService {
     'net_amount'=>$net,'status'=>SalaryStatus::Approved]);
  }
  public function pay(SalaryRecord $record,float $amount,string $method='cash',?string $reference=null,?User $by=null): SalaryPayment {
-  if ($amount<=0) throw new DomainException('পরিশোধের পরিমাণ ধনাত্মক হতে হবে।');
+  if ($amount<=0) throw new DomainException('Payment amount must be positive.');
   return DB::transaction(function() use ($record,$amount,$method,$reference,$by){
    $record=SalaryRecord::withoutGlobalScopes()->lockForUpdate()->findOrFail($record->id);
-   if ($amount>$record->dueAmount()+0.001) throw new DomainException('বকেয়ার বেশি বেতন পরিশোধ করা যাবে না।');
+   if ($amount>$record->dueAmount()+0.001) throw new DomainException('Salary payment cannot exceed the due amount.');
    $payment=SalaryPayment::create(['institute_id'=>$record->institute_id,'salary_record_id'=>$record->id,
     'amount'=>$amount,'method'=>$method,'reference'=>$reference,'paid_on'=>now()->toDateString(),'recorded_by'=>$by?->id]);
    $record->paid_amount=(float)$record->paid_amount+$amount;
