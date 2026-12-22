@@ -16,7 +16,6 @@ use Filament\Widgets\Widget;
 /** One-tap shortcuts to the everyday tasks, linked to the real pages. */
 class QuickActionsWidget extends Widget
 {
-    protected static bool $isLazy = false;
 
     protected static ?int $sort = 1;
 

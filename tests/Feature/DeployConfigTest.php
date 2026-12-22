@@ -23,3 +23,33 @@ test('entrypoint guards force pgsql and database sessions', function () {
         ->toContain('DB_CONNECTION=pgsql')
         ->toContain('SESSION_DRIVER=database');
 });
+
+// v8: /admin 500 after redeploy. A random APP_KEY per boot invalidated
+// Livewire snapshot checksums on already-open pages, and eager dashboard
+// widgets peaked near the 128M PHP limit on the small free container.
+test('entrypoint derives a stable APP_KEY instead of a random one per boot', function () {
+    $entrypoint = file_get_contents(base_path('docker-entrypoint.sh'));
+
+    expect($entrypoint)
+        ->toContain('hash("sha256"')
+        ->not->toContain('random_bytes');
+});
+
+test('docker image has opcache, enough memory and few apache workers', function () {
+    $dockerfile = file_get_contents(base_path('Dockerfile'));
+
+    expect($dockerfile)
+        ->toContain('opcache')
+        ->toContain('memory_limit=256M')
+        ->toContain('MaxRequestWorkers 3');
+});
+
+test('dashboard widgets are lazy-loaded', function () {
+    foreach (glob(app_path('Filament/Widgets/*.php')) as $file) {
+        expect(file_get_contents($file))->not->toContain('$isLazy = false');
+    }
+});
+
+test('health endpoint proves the database answers', function () {
+    $this->get('/health')->assertOk()->assertJson(['status' => 'ok', 'db' => 'ok']);
+});

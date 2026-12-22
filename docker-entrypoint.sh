@@ -16,9 +16,15 @@ if [ ! -f .env ]; then cp .env.example .env; fi
 # স্থায়ী key চাইলে Render Environment-এ base64:... APP_KEY বসাও,
 # নইলে প্রতিটা restart-এ নতুন key (login session ভাঙবে, data নয়)।
 if ! php -r 'exit((isset($_SERVER["APP_KEY"]) && preg_match("/^base64:(.+)$/", $_SERVER["APP_KEY"], $m) && strlen(base64_decode($m[1], true) ?: "") === 32) ? 0 : 1);'; then
-    APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+    # A random key per boot breaks every open page after a restart:
+    # Livewire snapshot checksums and encrypted cookies were signed with
+    # the old key, so the first click after redeploy returns 500 and
+    # everyone is logged out. Derive a STABLE key from secrets that are
+    # already in the environment instead, so restarts keep the same key.
+    # (Best still: set a real APP_KEY in the Render dashboard.)
+    APP_KEY="base64:$(php -r '$s = ($_SERVER["DB_PASSWORD"] ?? "") . "|" . ($_SERVER["ADMIN_PASSWORD"] ?? "") . "|" . ($_SERVER["APP_URL"] ?? "adommo-erp"); echo base64_encode(hash("sha256", $s, true));')"
     export APP_KEY
-    echo "APP_KEY missing/invalid format - generated a valid one for this boot."
+    echo "APP_KEY missing/invalid format - derived a stable key for this deployment."
 fi
 
 # Database guard: স্থায়ী database Supabase PostgreSQL। Blueprint sync বা

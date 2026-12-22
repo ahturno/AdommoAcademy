@@ -17,7 +17,6 @@ class MonthlyFinanceChartWidget extends ChartWidget
 {
     use InteractsWithPageFilters;
 
-    protected static bool $isLazy = false;
 
     protected static ?int $sort = 3;
 

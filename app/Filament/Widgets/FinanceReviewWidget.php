@@ -26,7 +26,6 @@ class FinanceReviewWidget extends Widget implements HasForms
         InteractsWithForms::__get insteadof InteractsWithPageFilters;
     }
 
-    protected static bool $isLazy = false;
 
     protected static ?int $sort = 4;
 

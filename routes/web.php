@@ -2,7 +2,17 @@
 use App\Http\Controllers\StudentPanelController;
 use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => view('welcome'));
-Route::get('/health', fn () => response()->json(['status'=>'ok','app'=>'ADOMMO ERP']));
+// Health check must prove the database answers too: a container whose
+// DB/session tables are broken otherwise looks "live" while /admin 500s.
+Route::get('/health', function () {
+    try {
+        \Illuminate\Support\Facades\DB::select('select 1');
+        $db = 'ok';
+    } catch (\Throwable) {
+        return response()->json(['status'=>'error','app'=>'ADOMMO ERP','db'=>'down'], 503);
+    }
+    return response()->json(['status'=>'ok','app'=>'ADOMMO ERP','db'=>$db]);
+});
 Route::prefix('student')->name('student.')->group(function () {
     Route::get('/login',[StudentPanelController::class,'showLogin'])->name('login');
     Route::post('/login',[StudentPanelController::class,'login'])->name('login.submit');

@@ -13,7 +13,6 @@ use Filament\Widgets\TableWidget;
  */
 class MaterialsStockWidget extends TableWidget
 {
-    protected static bool $isLazy = false;
 
     protected static ?int $sort = 5;
 

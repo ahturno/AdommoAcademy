@@ -23,7 +23,6 @@ class OverviewStatsWidget extends StatsOverviewWidget
 {
     use InteractsWithPageFilters;
 
-    protected static bool $isLazy = false;
 
     protected static ?int $sort = 2;
 
