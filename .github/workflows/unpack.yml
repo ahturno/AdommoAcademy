@@ -1,0 +1,32 @@
+name: Unpack source
+on:
+  push:
+    paths:
+      - '.github/workflows/unpack.yml'
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace repository contents with archive
+        run: |
+          set -e
+          mkdir -p /tmp/unpack
+          unzip -q adommo-erp-source-v4.zip -d /tmp/unpack
+          if [ ! -f /tmp/unpack/render.yaml ] && [ "$(find /tmp/unpack -mindepth 1 -maxdepth 1 -type d | wc -l)" = "1" ]; then
+            inner=$(find /tmp/unpack -mindepth 1 -maxdepth 1 -type d)
+            mv "$inner"/* /tmp/unpack/ 2>/dev/null || true
+            mv "$inner"/.[!.]* /tmp/unpack/ 2>/dev/null || true
+            rmdir "$inner" 2>/dev/null || true
+          fi
+          test -f /tmp/unpack/render.yaml
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a /tmp/unpack/. .
+          rm -rf .github/workflows/unpack.yml adommo-erp-source-v4.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update to adommo-erp v4"
+          git push
