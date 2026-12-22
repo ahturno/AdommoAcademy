@@ -23,13 +23,13 @@ class StudentEnrollmentResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Admission Management';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
-    protected static ?string $modelLabel = 'Enrollment';
+    protected static ?string $modelLabel = 'Admission';
 
-    protected static ?string $pluralModelLabel = 'Enrollments';
+    protected static ?string $pluralModelLabel = 'Admission List';
 
-    protected static ?string $navigationLabel = 'Enrollments';
+    protected static ?string $navigationLabel = 'Admission List';
 
     public static function form(Schema $schema): Schema
     {

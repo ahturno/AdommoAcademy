@@ -15,7 +15,7 @@ class NoticeResource extends Resource {
  protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-megaphone';
  protected static string|\UnitEnum|null $navigationGroup = 'Notice';
  protected static ?int $navigationSort = 1;
- protected static ?string $navigationLabel = 'Notices';
+ protected static ?string $navigationLabel = 'Notice List';
  protected static ?string $pluralModelLabel = 'Notices';
  protected static ?string $modelLabel = 'Notice';
  public static function form(Schema $schema): Schema { return $schema->components([Select::make('institute_id')->label('Institute')->relationship('institute','name')->required(),TextInput::make('title')->label('Title')->required(),Textarea::make('body')->label('Notice Body')->required(),Select::make('batch_id')->label('Batch (empty = for everyone)')->relationship('batch','name')->searchable(),Select::make('status')->label('Status')->options(['draft'=>'Draft','published'=>'Published'])->required(),DatePicker::make('expires_on')->label('Expiry Date')] ); }

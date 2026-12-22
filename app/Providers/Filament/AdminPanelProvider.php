@@ -33,11 +33,15 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('ADOMMO ERP')
             ->login()
             ->colors([
-                'primary' => Color::hex('#0B3C6C'),
-                'success' => Color::hex('#0E9F6E'),
+                'primary' => Color::hex('#0D3F73'),
+                'success' => Color::hex('#0EA968'),
+                'info' => Color::hex('#1D7FC4'),
+                'warning' => Color::hex('#E8A13A'),
+                'danger' => Color::hex('#DC4A4A'),
             ])
             ->sidebarCollapsibleOnDesktop()
-            ->sidebarWidth('16rem')
+            ->sidebarWidth('17rem')
+            ->font('Inter')
             ->navigationGroups([
                 NavigationGroup::make('Accountant'),
                 NavigationGroup::make('Academic Function'),
@@ -61,7 +65,10 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('SMS'),
                 NavigationGroup::make('ID Cards'),
                 NavigationGroup::make('Roles & Permissions'),
+                NavigationGroup::make('Online Course'),
+                NavigationGroup::make('Subscription'),
                 NavigationGroup::make('General Settings'),
+                NavigationGroup::make('Help'),
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_END,

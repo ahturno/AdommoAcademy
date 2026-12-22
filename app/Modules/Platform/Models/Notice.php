@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 class Notice extends Model {
     use BelongsToInstitute, SoftDeletes;
-    protected $fillable = ['institute_id','branch_id','batch_id','title','body','audience','status','published_at','expires_on','created_by'];
+    protected $fillable = ['institute_id','branch_id','batch_id','title','body','audience','status','published_at','expires_on','created_by','notice_category_id'];
     protected function casts(): array { return ['published_at'=>'datetime','expires_on'=>'date']; }
+    public function category(): BelongsTo { return $this->belongsTo(NoticeCategory::class,'notice_category_id'); }
     public function branch(): BelongsTo { return $this->belongsTo(\App\Modules\Academic\Models\Branch::class); }
     public function batch(): BelongsTo { return $this->belongsTo(\App\Modules\Academic\Models\Batch::class); }
 }

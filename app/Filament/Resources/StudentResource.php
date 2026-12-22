@@ -11,6 +11,8 @@ use App\Modules\Admission\Models\Student;
 use App\Modules\Admission\Services\AdmissionService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -74,7 +76,12 @@ class StudentResource extends Resource
                     ->color(fn ($state) => $state === StudentStatus::Active ? 'success' : 'warning')
                     ->formatStateUsing(fn ($state) => $state?->label()),
             ])
+            ->filters([
+                SelectFilter::make('status')->label('Status')->options(StudentStatus::options()),
+                SelectFilter::make('branch_id')->label('Branch')->relationship('branch', 'name'),
+            ])
             ->recordActions([
+                ViewAction::make()->label('View'),
                 EditAction::make()->label('Edit'),
                 Action::make('deactivate')
                     ->label('Deactivate')
@@ -88,6 +95,16 @@ class StudentResource extends Resource
                         app(AdmissionService::class)->deactivate($record);
                         Notification::make()->title('Student deactivated')->success()->send();
                     }),
+                Action::make('reactivate')
+                    ->label('Reactivate')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->visible(fn (Student $record) => $record->status !== StudentStatus::Active)
+                    ->action(function (Student $record) {
+                        app(AdmissionService::class)->reactivate($record);
+                        Notification::make()->title('Student reactivated')->success()->send();
+                    }),
             ]);
     }
 
@@ -96,6 +113,7 @@ class StudentResource extends Resource
         return [
             'index' => Pages\ListStudents::route('/'),
             'create' => Pages\CreateStudent::route('/create'),
+            'view' => Pages\ViewStudent::route('/{record}'),
             'edit' => Pages\EditStudent::route('/{record}/edit'),
         ];
     }

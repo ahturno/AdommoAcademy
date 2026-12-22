@@ -157,6 +157,53 @@ class AdmissionService
         });
     }
 
+
+    /** Batch Transfer: current active enrollment transferred, new batch enrollment created, history kept. */
+    public function transferBatch(Student $student, Batch $newBatch, ?string $reason = null): array
+    {
+        if ($student->institute_id !== $newBatch->institute_id) {
+            throw new DomainException('The student and batch belong to different institutes.');
+        }
+        return DB::transaction(function () use ($student, $newBatch, $reason) {
+            $current = StudentEnrollment::withoutGlobalScopes()
+                ->where('student_id', $student->id)
+                ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Waitlisted])
+                ->latest('id')->first();
+            if ($current && $current->batch_id === $newBatch->id) {
+                throw new DomainException('This student is already in this batch.');
+            }
+            $current?->update(['status' => EnrollmentStatus::Transferred, 'left_on' => now()->toDateString(), 'transfer_reason' => $reason]);
+            [$status, $warning] = $this->resolveEnrollmentStatus($newBatch, false);
+            $enrollment = StudentEnrollment::create([
+                'institute_id' => $newBatch->institute_id, 'student_id' => $student->id,
+                'batch_id' => $newBatch->id, 'academic_session_id' => $newBatch->academic_session_id,
+                'status' => $status, 'enrolled_on' => now()->toDateString(),
+                'monthly_fee_amount' => $current?->monthly_fee_amount,
+                'discount_percent' => $current?->discount_percent ?? 0,
+                'transfer_reason' => $reason, 'previous_enrollment_id' => $current?->id,
+            ]);
+            $student->update(['branch_id' => $newBatch->branch_id, 'status' => StudentStatus::Active]);
+            return ['enrollment' => $enrollment, 'previous' => $current, 'warnings' => array_filter([$warning])];
+        });
+    }
+
+    /** Class Promotion: bulk move active students of a batch to a new batch/session. */
+    public function promoteBatch(Batch $from, Batch $to): array
+    {
+        if ($from->institute_id !== $to->institute_id) {
+            throw new DomainException('Both batches must belong to the same institute.');
+        }
+        $moved = 0; $skipped = 0;
+        $enrollments = StudentEnrollment::withoutGlobalScopes()
+            ->where('batch_id', $from->id)->where('status', EnrollmentStatus::Active)->with('student')->get();
+        foreach ($enrollments as $enrollment) {
+            if (! $enrollment->student) { $skipped++; continue; }
+            $this->transferBatch($enrollment->student, $to, 'Class promotion');
+            $moved++;
+        }
+        return ['moved' => $moved, 'skipped' => $skipped];
+    }
+
     /** Reactivate: student আবার active; batch-এ ফেরত যেতে enroll() আলাদা করে ডাকতে হবে। */
     public function reactivate(Student $student): Student
     {
