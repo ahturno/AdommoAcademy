@@ -11,9 +11,9 @@ enum FeePaymentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Completed => 'সম্পন্ন',
-            self::Cancelled => 'বাতিল',
-            self::Refunded => 'ফেরত দেওয়া',
+            self::Completed => 'Completed',
+            self::Cancelled => 'Cancelled',
+            self::Refunded => 'Refunded',
         };
     }
 

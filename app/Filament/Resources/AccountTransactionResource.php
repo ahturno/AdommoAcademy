@@ -11,22 +11,22 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
-/** টাকার ledger — শুধু দেখা যাবে, হাতে বদলানো/মোছা যাবে না (ERD 84) */
+/** Account ledger — read-only, cannot be edited or deleted manually (ERD 84) */
 class AccountTransactionResource extends Resource
 {
     protected static ?string $model = AccountTransaction::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-book-open';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'ফি ও হিসাব';
+    protected static string|\UnitEnum|null $navigationGroup = 'Fee Collection';
 
-    protected static ?int $navigationSort = 15;
+    protected static ?int $navigationSort = 6;
 
-    protected static ?string $modelLabel = 'টাকার লেজার';
+    protected static ?string $modelLabel = 'Account Transaction';
 
-    protected static ?string $pluralModelLabel = 'টাকার লেজার';
+    protected static ?string $pluralModelLabel = 'Account Transactions';
 
-    protected static ?string $navigationLabel = 'টাকার লেজার';
+    protected static ?string $navigationLabel = 'Account Transactions';
 
     public static function canCreate(): bool
     {
@@ -42,17 +42,17 @@ class AccountTransactionResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('transaction_date')->label('তারিখ')->date('d/m/Y')->sortable(),
-                TextColumn::make('paymentAccount.name')->label('হিসাব'),
-                TextColumn::make('direction')->label('জমা/বের')->badge()
+                TextColumn::make('transaction_date')->label('Date')->date('d/m/Y')->sortable(),
+                TextColumn::make('paymentAccount.name')->label('Account'),
+                TextColumn::make('direction')->label('In/Out')->badge()
                     ->color(fn ($state) => $state === AccountTransactionDirection::In ? 'success' : 'danger')
                     ->formatStateUsing(fn ($state) => $state?->label()),
-                TextColumn::make('amount')->label('পরিমাণ (৳)')->money('BDT'),
-                TextColumn::make('balance_after')->label('পরের ব্যালেন্স (৳)')->money('BDT'),
-                TextColumn::make('description')->label('বিবরণ')->searchable()->wrap(),
+                TextColumn::make('amount')->label('Amount (Tk)')->money('BDT'),
+                TextColumn::make('balance_after')->label('Balance After (Tk)')->money('BDT'),
+                TextColumn::make('description')->label('Description')->searchable()->wrap(),
             ])
             ->filters([
-                SelectFilter::make('direction')->label('জমা/বের')->options(AccountTransactionDirection::options()),
+                SelectFilter::make('direction')->label('In/Out')->options(AccountTransactionDirection::options()),
             ])
             ->defaultSort('id', 'desc');
     }

@@ -9,7 +9,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
-/** Bulk SMS পাঠানোর ইতিহাস — নতুন পাঠাতে "Bulk SMS পাঠান" পেজ */
+/** Bulk SMS sending history — use the "Bulk SMS" page to send a new one */
 class SmsCampaignResource extends Resource
 {
     protected static ?string $model = SmsCampaign::class;
@@ -18,13 +18,13 @@ class SmsCampaignResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'SMS';
 
-    protected static ?int $navigationSort = 24;
+    protected static ?int $navigationSort = 4;
 
-    protected static ?string $modelLabel = 'Bulk SMS ইতিহাস';
+    protected static ?string $modelLabel = 'SMS Campaign';
 
-    protected static ?string $pluralModelLabel = 'Bulk SMS ইতিহাস';
+    protected static ?string $pluralModelLabel = 'SMS History';
 
-    protected static ?string $navigationLabel = 'Bulk SMS ইতিহাস';
+    protected static ?string $navigationLabel = 'SMS History';
 
     public static function canCreate(): bool
     {
@@ -40,12 +40,12 @@ class SmsCampaignResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('created_at')->label('সময়')->dateTime('d/m/Y H:i')->sortable(),
-                TextColumn::make('title')->label('শিরোনাম')->searchable()->placeholder('—'),
-                TextColumn::make('message_body')->label('লেখা')->limit(60)->wrap(),
-                TextColumn::make('total_recipients')->label('প্রাপক'),
-                TextColumn::make('total_credits_used')->label('credit খরচ'),
-                TextColumn::make('status')->label('অবস্থা')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('created_at')->label('Time')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('title')->label('Title')->searchable()->placeholder('—'),
+                TextColumn::make('message_body')->label('Message')->limit(60)->wrap(),
+                TextColumn::make('total_recipients')->label('Recipient'),
+                TextColumn::make('total_credits_used')->label('Credits Used'),
+                TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => $state?->label()),
             ])
             ->defaultSort('id', 'desc');
     }

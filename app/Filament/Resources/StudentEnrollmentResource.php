@@ -21,30 +21,30 @@ class StudentEnrollmentResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-check';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'ভর্তি ও শিক্ষার্থী';
+    protected static string|\UnitEnum|null $navigationGroup = 'Admission Management';
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 1;
 
-    protected static ?string $modelLabel = 'ভর্তি (Enrollment)';
+    protected static ?string $modelLabel = 'Enrollment';
 
-    protected static ?string $pluralModelLabel = 'ভর্তিসমূহ';
+    protected static ?string $pluralModelLabel = 'Enrollments';
 
-    protected static ?string $navigationLabel = 'ভর্তিসমূহ';
+    protected static ?string $navigationLabel = 'Enrollments';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('প্রতিষ্ঠান')->relationship('institute', 'name')->required()->searchable()->preload(),
-            Select::make('student_id')->label('শিক্ষার্থী')->relationship('student', 'name_en')->required()->searchable()->preload(),
-            Select::make('batch_id')->label('ব্যাচ')->relationship('batch', 'name')->required()->searchable()->preload(),
-            Select::make('academic_session_id')->label('শিক্ষাবর্ষ')->relationship('academicSession', 'name')->required()->preload(),
-            Select::make('status')->label('অবস্থা')->options(EnrollmentStatus::options())->default('active')->required(),
-            DatePicker::make('enrolled_on')->label('ভর্তির তারিখ')->required()->default(now()),
-            DatePicker::make('left_on')->label('ছাড়ার তারিখ'),
-            TextInput::make('monthly_fee_amount')->label('মাসিক ফি (override)')->numeric()->prefix('৳'),
-            TextInput::make('discount_percent')->label('ছাড় (%)')->numeric()->default(0),
-            TextInput::make('roll_number')->label('রোল নম্বর')->numeric(),
-            Textarea::make('transfer_reason')->label('স্থানান্তর/ছাড়ার কারণ'),
+            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Select::make('student_id')->label('Student')->relationship('student', 'name_en')->required()->searchable()->preload(),
+            Select::make('batch_id')->label('Batch')->relationship('batch', 'name')->required()->searchable()->preload(),
+            Select::make('academic_session_id')->label('Academic Session')->relationship('academicSession', 'name')->required()->preload(),
+            Select::make('status')->label('Status')->options(EnrollmentStatus::options())->default('active')->required(),
+            DatePicker::make('enrolled_on')->label('Admission Date')->required()->default(now()),
+            DatePicker::make('left_on')->label('Leaving Date'),
+            TextInput::make('monthly_fee_amount')->label('Monthly Fee (override)')->numeric()->prefix('Tk '),
+            TextInput::make('discount_percent')->label('Discount (%)')->numeric()->default(0),
+            TextInput::make('roll_number')->label('Roll Number')->numeric(),
+            Textarea::make('transfer_reason')->label('Transfer/Leaving Reason'),
         ]);
     }
 
@@ -52,20 +52,20 @@ class StudentEnrollmentResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('student.name_en')->label('শিক্ষার্থী')->searchable()->sortable(),
-                TextColumn::make('student.student_code')->label('কোড')->searchable(),
-                TextColumn::make('batch.name')->label('ব্যাচ')->searchable(),
-                TextColumn::make('status')->label('অবস্থা')->badge()
+                TextColumn::make('student.name_en')->label('Student')->searchable()->sortable(),
+                TextColumn::make('student.student_code')->label('Code')->searchable(),
+                TextColumn::make('batch.name')->label('Batch')->searchable(),
+                TextColumn::make('status')->label('Status')->badge()
                     ->color(fn ($state) => match ($state) {
                         EnrollmentStatus::Active => 'success',
                         EnrollmentStatus::Waitlisted => 'warning',
                         default => 'gray',
                     })
                     ->formatStateUsing(fn ($state) => $state?->label()),
-                TextColumn::make('enrolled_on')->label('ভর্তির তারিখ')->date('d/m/Y')->sortable(),
+                TextColumn::make('enrolled_on')->label('Admission Date')->date('d/m/Y')->sortable(),
             ])
             ->recordActions([
-                EditAction::make()->label('সম্পাদনা'),
+                EditAction::make()->label('Edit'),
             ]);
     }
 

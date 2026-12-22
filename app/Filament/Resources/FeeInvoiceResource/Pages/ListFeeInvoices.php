@@ -21,17 +21,17 @@ class ListFeeInvoices extends ListRecords
     {
         return [
             Action::make('generateMonthly')
-                ->label('মাসিক ফি বিল তৈরি করুন')
+                ->label('Generate Monthly Fee Bills')
                 ->icon('heroicon-o-calendar-days')
                 ->color('success')
                 ->schema([
-                    Select::make('institute_id')->label('প্রতিষ্ঠান')->required()
+                    Select::make('institute_id')->label('Institute')->required()
                         ->options(fn () => Institute::query()->pluck('name', 'id')),
-                    TextInput::make('billing_month')->label('মাস (YYYY-MM)')->required()
+                    TextInput::make('billing_month')->label('Month (YYYY-MM)')->required()
                         ->default(now()->format('Y-m'))->placeholder('2027-01'),
-                    Select::make('batch_id')->label('ব্যাচ (খালি রাখলে সব ব্যাচ)')
+                    Select::make('batch_id')->label('Batch (leave empty for all batches)')
                         ->options(fn () => Batch::withoutGlobalScopes()->pluck('name', 'id')),
-                    TextInput::make('due_day')->label('পরিশোধের শেষ দিন (তারিখ)')->numeric()->default(10)->minValue(1)->maxValue(28),
+                    TextInput::make('due_day')->label('Due Day (date of month)')->numeric()->default(10)->minValue(1)->maxValue(28),
                 ])
                 ->action(function (array $data) {
                     try {
@@ -41,14 +41,14 @@ class ListFeeInvoices extends ListRecords
                             $institute, $data['billing_month'], $batch, (int) ($data['due_day'] ?? 10),
                         );
                         Notification::make()
-                            ->title("{$data['billing_month']} মাসের বিল: নতুন {$result['created']}টি, বাদ {$result['skipped']}টি")
-                            ->body($result['warnings'] ? implode("\n", array_slice($result['warnings'], 0, 5)) : 'যাদের বিল আগেই ছিল তাদের duplicate হয়নি।')
+                            ->title("Bills for {$data['billing_month']}: {$result['created']} created, {$result['skipped']} skipped")
+                            ->body($result['warnings'] ? implode("\n", array_slice($result['warnings'], 0, 5)) : 'Students who already had a bill were not duplicated.')
                             ->success()->send();
                     } catch (\DomainException $e) {
                         Notification::make()->title($e->getMessage())->danger()->send();
                     }
                 }),
-            CreateAction::make()->label('নতুন বিল'),
+            CreateAction::make()->label('New Bill'),
         ];
     }
 }

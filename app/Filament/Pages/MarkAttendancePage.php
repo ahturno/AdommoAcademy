@@ -17,8 +17,8 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 /**
- * উপস্থিতি নেওয়া: সবাই উপস্থিত ধরে শুধু অনুপস্থিত/দেরি করা শিক্ষার্থী
- * টিক দিলেই হবে। অনুপস্থিত হলে অভিভাবককে SMS queue হবে (log mode)।
+ * Mark attendance: everyone is present by default; only absent/late students
+ * need to be ticked. Absence queues an SMS to the guardian (log mode).
  */
 class MarkAttendancePage extends Page implements HasForms
 {
@@ -26,13 +26,13 @@ class MarkAttendancePage extends Page implements HasForms
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-check-badge';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'উপস্থিতি';
+    protected static string|\UnitEnum|null $navigationGroup = 'Student Attendance';
 
-    protected static ?int $navigationSort = 31;
+    protected static ?int $navigationSort = 1;
 
-    protected static ?string $navigationLabel = 'উপস্থিতি নিন';
+    protected static ?string $navigationLabel = 'Mark Attendance';
 
-    protected static ?string $title = 'উপস্থিতি নিন';
+    protected static ?string $title = 'Mark Attendance';
 
     protected static ?string $slug = 'mark-attendance';
 
@@ -50,7 +50,7 @@ class MarkAttendancePage extends Page implements HasForms
         ]);
     }
 
-    /** @return array<int, string> student_id => নাম (rollসহ) */
+    /** @return array<int, string> student_id => name (with roll) */
     private function rosterOptions(?int $batchId): array
     {
         if (! $batchId) {
@@ -63,7 +63,7 @@ class MarkAttendancePage extends Page implements HasForms
 
         return app(AttendanceService::class)->batchRoster($batch)
             ->mapWithKeys(fn ($enrollment) => [
-                $enrollment->student_id => ($enrollment->roll_number ? "রোল {$enrollment->roll_number} — " : '')
+                $enrollment->student_id => ($enrollment->roll_number ? "Roll {$enrollment->roll_number} — " : '')
                     .($enrollment->student->name_bn ?: $enrollment->student->name_en),
             ])->all();
     }
@@ -73,19 +73,19 @@ class MarkAttendancePage extends Page implements HasForms
         return $schema
             ->statePath('data')
             ->components([
-                Select::make('batch_id')->label('ব্যাচ')->required()->live()->searchable()
+                Select::make('batch_id')->label('Batch')->required()->live()->searchable()
                     ->options(fn () => Batch::withoutGlobalScopes()->pluck('name', 'id'))
                     ->afterStateUpdated(function ($state, \Filament\Schemas\Components\Utilities\Set $set) {
                         $set('absent_student_ids', []);
                         $set('late_student_ids', []);
                     }),
-                DatePicker::make('attendance_date')->label('তারিখ')->required()->default(now()),
-                CheckboxList::make('absent_student_ids')->label('অনুপস্থিত শিক্ষার্থী (টিক দিন)')
+                DatePicker::make('attendance_date')->label('Date')->required()->default(now()),
+                CheckboxList::make('absent_student_ids')->label('Absent Students (tick)')
                     ->options(fn (Get $get) => $this->rosterOptions($get('batch_id') ? (int) $get('batch_id') : null))
-                    ->helperText('বাকি সবাই উপস্থিত ধরা হবে। ব্যাচ বাছলে শিক্ষার্থীর তালিকা আসবে।'),
-                CheckboxList::make('late_student_ids')->label('দেরিতে এসেছে (টিক দিন)')
+                    ->helperText('Everyone else will be marked present. Select a batch to load the student list.'),
+                CheckboxList::make('late_student_ids')->label('Late Students (tick)')
                     ->options(fn (Get $get) => $this->rosterOptions($get('batch_id') ? (int) $get('batch_id') : null)),
-                Toggle::make('send_absent_sms')->label('অনুপস্থিত হলে অভিভাবককে SMS পাঠান (queue)')->default(true),
+                Toggle::make('send_absent_sms')->label('Send SMS to guardian if absent (queue)')->default(true),
             ]);
     }
 
@@ -97,7 +97,7 @@ class MarkAttendancePage extends Page implements HasForms
         $roster = $service->batchRoster($batch);
 
         if ($roster->isEmpty()) {
-            Notification::make()->title('এই ব্যাচে সক্রিয় শিক্ষার্থী নেই')->warning()->send();
+            Notification::make()->title('No active students in this batch')->warning()->send();
 
             return;
         }
@@ -126,9 +126,9 @@ class MarkAttendancePage extends Page implements HasForms
 
         $absentCount = $result['records']->filter(fn ($r) => $r->status === AttendanceStatus::Absent)->count();
         Notification::make()
-            ->title("উপস্থিতি জমা হয়েছে: মোট {$result['records']->count()} জন, অনুপস্থিত {$absentCount} জন")
+            ->title("Attendance submitted: {$result['records']->count()} students in total, {$absentCount} absent")
             ->body(implode(' ', array_merge(
-                $result['sms_queued'] ? ["অনুপস্থিতির SMS queue হয়েছে {$result['sms_queued']}টি (gateway না থাকলে log mode)।"] : [],
+                $result['sms_queued'] ? ["Absence SMS queued: {$result['sms_queued']} (log mode if no gateway)."] : [],
                 $result['warnings'],
             )) ?: null)
             ->success()->send();

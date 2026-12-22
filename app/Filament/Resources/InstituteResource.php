@@ -20,29 +20,29 @@ class InstituteResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'প্ল্যাটফর্ম';
+    protected static string|\UnitEnum|null $navigationGroup = 'General Settings';
 
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $modelLabel = 'প্রতিষ্ঠান';
+    protected static ?string $modelLabel = 'Institute';
 
-    protected static ?string $pluralModelLabel = 'প্রতিষ্ঠানসমূহ';
+    protected static ?string $pluralModelLabel = 'Institutes';
 
-    protected static ?string $navigationLabel = 'প্রতিষ্ঠানসমূহ';
+    protected static ?string $navigationLabel = 'Institutes';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('প্রতিষ্ঠানের নাম')->required()->maxLength(150),
+            TextInput::make('name')->label('Institute Name')->required()->maxLength(150),
             TextInput::make('slug')->label('Slug')->required()->maxLength(80)->unique(ignoreRecord: true),
-            TextInput::make('legal_name')->label('আইনি নাম')->maxLength(150),
-            TextInput::make('email')->label('ইমেইল')->email()->maxLength(150),
-            TextInput::make('phone')->label('ফোন')->tel()->maxLength(30),
-            Textarea::make('address')->label('ঠিকানা'),
-            Select::make('language')->label('ভাষা')->options(['bn' => 'বাংলা', 'en' => 'English'])->default('bn'),
-            TextInput::make('currency_code')->label('মুদ্রা')->default('BDT')->maxLength(3),
-            TextInput::make('timezone')->label('টাইমজোন')->default('Asia/Dhaka')->maxLength(64),
-            Select::make('status')->label('অবস্থা')->options(InstituteStatus::options())->default('active')->required(),
+            TextInput::make('legal_name')->label('Legal Name')->maxLength(150),
+            TextInput::make('email')->label('Email')->email()->maxLength(150),
+            TextInput::make('phone')->label('Phone')->tel()->maxLength(30),
+            Textarea::make('address')->label('Address'),
+            Select::make('language')->label('Language')->options(['bn' => 'Bengali', 'en' => 'English'])->default('bn'),
+            TextInput::make('currency_code')->label('Currency')->default('BDT')->maxLength(3),
+            TextInput::make('timezone')->label('Timezone')->default('Asia/Dhaka')->maxLength(64),
+            Select::make('status')->label('Status')->options(InstituteStatus::options())->default('active')->required(),
         ]);
     }
 
@@ -50,13 +50,13 @@ class InstituteResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('নাম')->searchable()->sortable(),
+                TextColumn::make('name')->label('Name')->searchable()->sortable(),
                 TextColumn::make('slug')->label('Slug')->searchable(),
-                TextColumn::make('phone')->label('ফোন'),
-                TextColumn::make('status')->label('অবস্থা')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('phone')->label('Phone'),
+                TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => $state?->label()),
             ])
             ->recordActions([
-                EditAction::make()->label('সম্পাদনা'),
+                EditAction::make()->label('Edit'),
             ]);
     }
 

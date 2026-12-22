@@ -8,12 +8,12 @@ enum ExamStatus: string {
     case ResultPublished = 'result_published';
     case Cancelled = 'cancelled';
     public function label(): string { return match ($this) {
-            self::Draft => 'খসড়া',
-            self::Published => 'প্রকাশিত',
-            self::Ongoing => 'চলমান',
-            self::Completed => 'সম্পন্ন',
-            self::ResultPublished => 'ফল প্রকাশিত',
-            self::Cancelled => 'বাতিল',
+            self::Draft => 'Draft',
+            self::Published => 'Published',
+            self::Ongoing => 'Ongoing',
+            self::Completed => 'Completed',
+            self::ResultPublished => 'Result Published',
+            self::Cancelled => 'Cancelled',
     }; }
     public static function options(): array { return collect(self::cases())->mapWithKeys(fn (self $c) => [$c->value => $c->label()])->all(); }
 }

@@ -21,3 +21,6 @@ Teacher/staff profile, salary profile, employee attendance-এর HR দিক�
 
 ## বাস্তবায়িত (2026-12-22)
 `teachers, teacher_assignments, salary_records, salary_payments` + SalaryService (assignment rate থেকে মাসিক বেতন, আংশিক/পূর্ণ পরিশোধ ledger)।
+
+## Implemented (2026-12-22, part 2)
+`staff, staff_attendance, teacher_attendance, advance_salaries` (advance person_type teacher/staff, same-institute guard in model) + Filament resources (Employee Management / Teachers Management / Salary groups).

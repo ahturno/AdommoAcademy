@@ -10,8 +10,8 @@ enum ActiveStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Active => 'সক্রিয়',
-            self::Inactive => 'নিষ্ক্রিয়',
+            self::Active => 'Active',
+            self::Inactive => 'Inactive',
         };
     }
 

@@ -13,11 +13,11 @@ enum FeeInvoiceStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Unpaid => 'বকেয়া',
-            self::PartiallyPaid => 'আংশিক পরিশোধিত',
-            self::Paid => 'পরিশোধিত',
-            self::Waived => 'মওকুফ',
-            self::Cancelled => 'বাতিল',
+            self::Unpaid => 'Unpaid',
+            self::PartiallyPaid => 'Partially Paid',
+            self::Paid => 'Paid',
+            self::Waived => 'Waived',
+            self::Cancelled => 'Cancelled',
         };
     }
 

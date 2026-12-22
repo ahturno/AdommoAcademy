@@ -18,16 +18,16 @@ enum SmsTriggerType: string
     public function label(): string
     {
         return match ($this) {
-            self::Absent => 'অনুপস্থিতি',
-            self::Result => 'ফলাফল',
-            self::FeeDue => 'ফি বকেয়া',
-            self::FeeReceipt => 'ফি রসিদ',
-            self::Welcome => 'স্বাগতম',
-            self::Admission => 'ভর্তি',
-            self::PaymentReminder => 'পেমেন্ট স্মরণ',
-            self::Notice => 'নোটিশ',
-            self::Manual => 'ম্যানুয়াল',
-            self::Other => 'অন্যান্য',
+            self::Absent => 'Absence',
+            self::Result => 'Result',
+            self::FeeDue => 'Fee Due',
+            self::FeeReceipt => 'Fee Receipt',
+            self::Welcome => 'Welcome',
+            self::Admission => 'Admission',
+            self::PaymentReminder => 'Payment Reminder',
+            self::Notice => 'Notice',
+            self::Manual => 'Manual',
+            self::Other => 'Other',
         };
     }
 

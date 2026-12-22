@@ -13,11 +13,11 @@ enum SmsMessageStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Queued => 'অপেক্ষমাণ (queue)',
-            self::Sent => 'পাঠানো হয়েছে',
-            self::Delivered => 'পৌঁছেছে',
-            self::Failed => 'ব্যর্থ',
-            self::Undelivered => 'পৌঁছায়নি',
+            self::Queued => 'Queued',
+            self::Sent => 'Sent',
+            self::Delivered => 'Delivered',
+            self::Failed => 'Failed',
+            self::Undelivered => 'Undelivered',
         };
     }
 

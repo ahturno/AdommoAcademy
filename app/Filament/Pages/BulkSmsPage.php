@@ -19,8 +19,8 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 /**
- * Bulk SMS: batch/class বেছে guardian-দের SMS queue করা।
- * Gateway না থাকলে log mode — আসল SMS যায় না, queue-তে জমা থাকে।
+ * Bulk SMS: queue SMS to guardians by batch/class.
+ * Without a gateway it stays queued in log mode; no real SMS is sent.
  */
 class BulkSmsPage extends Page implements HasForms
 {
@@ -30,11 +30,11 @@ class BulkSmsPage extends Page implements HasForms
 
     protected static string|\UnitEnum|null $navigationGroup = 'SMS';
 
-    protected static ?int $navigationSort = 25;
+    protected static ?int $navigationSort = 1;
 
-    protected static ?string $navigationLabel = 'Bulk SMS পাঠান';
+    protected static ?string $navigationLabel = 'Bulk SMS';
 
-    protected static ?string $title = 'Bulk SMS পাঠান (অভিভাবকদের)';
+    protected static ?string $title = 'Send Bulk SMS (to Guardians)';
 
     protected static ?string $slug = 'bulk-sms';
 
@@ -52,32 +52,32 @@ class BulkSmsPage extends Page implements HasForms
         return $schema
             ->statePath('data')
             ->components([
-                Select::make('institute_id')->label('প্রতিষ্ঠান')->required()->live()
+                Select::make('institute_id')->label('Institute')->required()->live()
                     ->options(fn () => Institute::query()->pluck('name', 'id'))
                     ->helperText(function (Get $get) {
                         if (! $get('institute_id')) {
-                            return 'প্রতিষ্ঠান বাছলে SMS ব্যালেন্স দেখা যাবে।';
+                            return 'Select an institute to see the SMS balance.';
                         }
                         $wallet = app(SmsService::class)->ensureWallet(Institute::findOrFail($get('institute_id')));
 
-                        return "SMS ব্যালেন্স: {$wallet->balance_credits} credit".($wallet->isLowBalance() ? ' — ব্যালেন্স কম!' : '');
+                        return "SMS Balance: {$wallet->balance_credits} credits".($wallet->isLowBalance() ? ' — low balance!' : '');
                     }),
-                Select::make('audience_type')->label('কাদের পাঠাবেন')->required()->live()
-                    ->options(['batch' => 'একটি ব্যাচের অভিভাবক', 'class' => 'একটি ক্লাসের সব ব্যাচের অভিভাবক']),
-                Select::make('batch_id')->label('ব্যাচ')->searchable()
+                Select::make('audience_type')->label('Send To')->required()->live()
+                    ->options(['batch' => 'Guardians of a batch', 'class' => 'Guardians of all batches in a class']),
+                Select::make('batch_id')->label('Batch')->searchable()
                     ->visible(fn (Get $get) => $get('audience_type') === 'batch')
                     ->required(fn (Get $get) => $get('audience_type') === 'batch')
                     ->options(fn (Get $get) => Batch::withoutGlobalScopes()
                         ->when($get('institute_id'), fn ($q) => $q->where('institute_id', $get('institute_id')))
                         ->pluck('name', 'id')),
-                Select::make('academic_class_id')->label('ক্লাস')->searchable()
+                Select::make('academic_class_id')->label('Class')->searchable()
                     ->visible(fn (Get $get) => $get('audience_type') === 'class')
                     ->required(fn (Get $get) => $get('audience_type') === 'class')
                     ->options(fn (Get $get) => AcademicClass::withoutGlobalScopes()
                         ->when($get('institute_id'), fn ($q) => $q->where('institute_id', $get('institute_id')))
                         ->pluck('name', 'id')),
-                TextInput::make('title')->label('শিরোনাম (ইতিহাসে দেখার জন্য)')->maxLength(200),
-                Select::make('sms_template_id')->label('টেমপ্লেট থেকে নিন (ঐচ্ছিক)')->live()
+                TextInput::make('title')->label('Title (shown in history)')->maxLength(200),
+                Select::make('sms_template_id')->label('Use a Template (optional)')->live()
                     ->options(fn (Get $get) => SmsTemplate::withoutGlobalScopes()
                         ->when($get('institute_id'), fn ($q) => $q->where('institute_id', $get('institute_id')))
                         ->where('is_active', true)->pluck('name', 'id'))
@@ -86,8 +86,8 @@ class BulkSmsPage extends Page implements HasForms
                             $set('body', $template->body);
                         }
                     }),
-                Textarea::make('body')->label('SMS-এর লেখা')->required()->rows(4)
-                    ->helperText('Placeholder: {{student_name}}, {{guardian_name}}, {{batch_name}}, {{institute_name}}। বাংলা SMS ৭০ অক্ষরে ১ credit, প্রতি প্রাপকের জন্য আলাদা credit কাটবে।'),
+                Textarea::make('body')->label('SMS Text')->required()->rows(4)
+                    ->helperText('Placeholders: {{student_name}}, {{guardian_name}}, {{batch_name}}, {{institute_name}}. A Bengali SMS uses 1 credit per 70 characters, charged separately for each recipient.'),
             ]);
     }
 
@@ -108,8 +108,8 @@ class BulkSmsPage extends Page implements HasForms
         }
 
         if ($recipients === []) {
-            Notification::make()->title('কোনো অভিভাবকের নম্বর পাওয়া যায়নি')
-                ->body('সক্রিয় শিক্ষার্থী ও অভিভাবকের ফোন নম্বর আছে কিনা দেখুন।')->warning()->send();
+            Notification::make()->title('No guardian phone number found')
+                ->body('Check that active students and guardian phone numbers exist.')->warning()->send();
 
             return;
         }
@@ -123,10 +123,10 @@ class BulkSmsPage extends Page implements HasForms
         ]);
 
         Notification::make()
-            ->title("SMS queue হয়েছে: {$result['queued']} জন, বাদ {$result['skipped']} জন, খরচ {$result['credits_used']} credit")
+            ->title("SMS queued: {$result['queued']} recipients, skipped {$result['skipped']}, cost {$result['credits_used']} credits")
             ->body(implode(' ', array_merge(
                 $result['warnings'],
-                ['Gateway চালু না থাকলে SMS log mode-এ queue-তেই থাকবে, আসল SMS যাবে না।'],
+                ['If the gateway is not active, SMS will stay queued in log mode and no real SMS will be sent.'],
             )))
             ->success()->send();
     }

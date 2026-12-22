@@ -12,10 +12,10 @@ enum AdmissionType: string
     public function label(): string
     {
         return match ($this) {
-            self::Regular => 'সাধারণ',
-            self::Scholarship => 'বৃত্তি',
-            self::Waiver => 'ছাড়',
-            self::Other => 'অন্যান্য',
+            self::Regular => 'Regular',
+            self::Scholarship => 'Scholarship',
+            self::Waiver => 'Waiver',
+            self::Other => 'Other',
         };
     }
 

@@ -18,3 +18,6 @@ Institute-এর report: attendance %, fee due, result analysis, monthly report 
 1. **Tenant isolation:** প্রতিটা query-তে institute অনুযায়ী scope থাকতে হবে — এক institute অন্যের data দেখতে পারবে না। এই module-এর test-এ isolation test বাধ্যতামূলক।
 2. অন্য module-এর table সরাসরি বদলানো যাবে না — দরকার হলে সেই module-এর Service/Action ডাকতে হবে।
 3. নতুন feature যোগ করলে এই README আপডেট করতে হবে।
+
+## Implemented (2026-12-22, part 2)
+Student Reports Filament page (attendance %, fee due/paid, exam results per student) and Accountant Filament page (fee collected/due, ledger income/expense, salary + advance paid KPIs). Read-only over other modules' models.

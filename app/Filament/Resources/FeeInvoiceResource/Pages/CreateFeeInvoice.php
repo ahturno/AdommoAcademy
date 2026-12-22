@@ -13,7 +13,7 @@ class CreateFeeInvoice extends CreateRecord
 {
     protected static string $resource = FeeInvoiceResource::class;
 
-    /** Invoice সবসময় FeeService দিয়ে — item/discount হিসাব এক জায়গায় */
+    /** Invoices always go through FeeService — item/discount calculation in one place */
     protected function handleRecordCreation(array $data): Model
     {
         $student = Student::withoutGlobalScopes()->findOrFail($data['student_id']);

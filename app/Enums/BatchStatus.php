@@ -11,9 +11,9 @@ enum BatchStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Active => 'সক্রিয়',
-            self::Inactive => 'নিষ্ক্রিয়',
-            self::Completed => 'সম্পন্ন',
+            self::Active => 'Active',
+            self::Inactive => 'Inactive',
+            self::Completed => 'Completed',
         };
     }
 

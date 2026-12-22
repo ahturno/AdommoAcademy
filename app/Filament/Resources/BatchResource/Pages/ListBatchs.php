@@ -13,7 +13,7 @@ class ListBatchs extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label('নতুন যোগ করুন'),
+            CreateAction::make()->label('Add New'),
         ];
     }
 }

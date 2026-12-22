@@ -3,7 +3,7 @@
         {{ $this->form }}
 
         <x-filament::button type="submit">
-            জমা দিন
+            Send SMS
         </x-filament::button>
     </form>
 </x-filament-panels::page>

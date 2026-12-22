@@ -27,29 +27,29 @@ class FeePaymentResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-banknotes';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'ফি ও হিসাব';
+    protected static string|\UnitEnum|null $navigationGroup = 'Fee Collection';
 
-    protected static ?int $navigationSort = 14;
+    protected static ?int $navigationSort = 4;
 
-    protected static ?string $modelLabel = 'ফি জমা';
+    protected static ?string $modelLabel = 'Fee Payment';
 
-    protected static ?string $pluralModelLabel = 'ফি জমা ও রসিদ';
+    protected static ?string $pluralModelLabel = 'Fee Payments';
 
-    protected static ?string $navigationLabel = 'ফি জমা ও রসিদ';
+    protected static ?string $navigationLabel = 'Receive Student Fee';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('student_id')->label('শিক্ষার্থী')->relationship('student', 'name_en')->required()->searchable()->preload()
-                ->helperText('টাকা সবচেয়ে পুরনো বকেয়া বিল থেকে শোধ হবে; আংশিক জমাও চলবে।'),
-            TextInput::make('amount')->label('জমার পরিমাণ (৳)')->numeric()->required()->minValue(1),
-            Select::make('payment_account_id')->label('কোন হিসাবে জমা')->required()
+            Select::make('student_id')->label('Student')->relationship('student', 'name_en')->required()->searchable()->preload()
+                ->helperText('The amount will be applied to the oldest due bill first; partial payments are allowed.'),
+            TextInput::make('amount')->label('Payment Amount (Tk)')->numeric()->required()->minValue(1),
+            Select::make('payment_account_id')->label('Deposit Account')->required()
                 ->options(fn () => PaymentAccount::query()->where('status', 'active')->pluck('name', 'id')),
-            Select::make('method')->label('মাধ্যম')->options(PaymentMethod::options())->default('cash')->required(),
-            TextInput::make('transaction_reference')->label('TrxID / রেফারেন্স (বিকাশ হলে)')->maxLength(100),
-            DatePicker::make('paid_on')->label('জমার তারিখ')->default(now())->required(),
-            Toggle::make('send_sms')->label('অভিভাবককে রসিদ SMS পাঠান (queue)')->default(true),
-            Textarea::make('notes')->label('নোট'),
+            Select::make('method')->label('Method')->options(PaymentMethod::options())->default('cash')->required(),
+            TextInput::make('transaction_reference')->label('TrxID / Reference (for bKash)')->maxLength(100),
+            DatePicker::make('paid_on')->label('Payment Date')->default(now())->required(),
+            Toggle::make('send_sms')->label('Send receipt SMS to guardian (queue)')->default(true),
+            Textarea::make('notes')->label('Notes'),
         ]);
     }
 
@@ -57,35 +57,35 @@ class FeePaymentResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('receipt_number')->label('রসিদ নং')->searchable()->sortable(),
-                TextColumn::make('student.name_en')->label('শিক্ষার্থী')->searchable(),
-                TextColumn::make('amount')->label('পরিমাণ (৳)')->money('BDT')->sortable(),
-                TextColumn::make('method')->label('মাধ্যম')->badge()->formatStateUsing(fn ($state) => $state?->label()),
-                TextColumn::make('paymentAccount.name')->label('হিসাব'),
-                TextColumn::make('paid_on')->label('তারিখ')->date('d/m/Y')->sortable(),
-                TextColumn::make('status')->label('অবস্থা')->badge()
+                TextColumn::make('receipt_number')->label('Receipt No.')->searchable()->sortable(),
+                TextColumn::make('student.name_en')->label('Student')->searchable(),
+                TextColumn::make('amount')->label('Amount (Tk)')->money('BDT')->sortable(),
+                TextColumn::make('method')->label('Method')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('paymentAccount.name')->label('Account'),
+                TextColumn::make('paid_on')->label('Date')->date('d/m/Y')->sortable(),
+                TextColumn::make('status')->label('Status')->badge()
                     ->color(fn ($state) => $state === FeePaymentStatus::Completed ? 'success' : 'danger')
                     ->formatStateUsing(fn ($state) => $state?->label()),
             ])
             ->filters([
-                SelectFilter::make('status')->label('অবস্থা')->options(FeePaymentStatus::options()),
-                SelectFilter::make('method')->label('মাধ্যম')->options(PaymentMethod::options()),
+                SelectFilter::make('status')->label('Status')->options(FeePaymentStatus::options()),
+                SelectFilter::make('method')->label('Method')->options(PaymentMethod::options()),
             ])
             ->defaultSort('paid_on', 'desc')
             ->recordActions([
                 Action::make('cancelPayment')
-                    ->label('বাতিল করুন')
+                    ->label('Cancel')
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalHeading('পেমেন্ট বাতিল করবেন?')
-                    ->modalDescription('বকেয়া ফেরত আসবে এবং হিসাবে উল্টো ledger entry হবে। পুরনো রসিদ মুছে যাবে না।')
-                    ->schema([TextInput::make('reason')->label('বাতিলের কারণ')->maxLength(255)])
+                    ->modalHeading('Cancel this payment?')
+                    ->modalDescription('The due amount will be restored and a reverse ledger entry will be posted to the account. The old receipt will not be deleted.')
+                    ->schema([TextInput::make('reason')->label('Cancellation Reason')->maxLength(255)])
                     ->visible(fn (FeePayment $record) => $record->status === FeePaymentStatus::Completed)
                     ->action(function (FeePayment $record, array $data) {
                         try {
                             app(FeeService::class)->cancelPayment($record, $data['reason'] ?? null, auth()->user());
-                            Notification::make()->title('পেমেন্ট বাতিল হয়েছে, বকেয়া ফেরত এসেছে')->success()->send();
+                            Notification::make()->title('Payment cancelled, the due amount has been restored')->success()->send();
                         } catch (\DomainException $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }

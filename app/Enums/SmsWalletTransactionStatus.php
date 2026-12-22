@@ -11,9 +11,9 @@ enum SmsWalletTransactionStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'অনুমোদনের অপেক্ষায়',
-            self::Completed => 'সম্পন্ন',
-            self::Failed => 'ব্যর্থ/প্রত্যাখ্যাত',
+            self::Pending => 'Pending Approval',
+            self::Completed => 'Completed',
+            self::Failed => 'Failed/Rejected',
         };
     }
 

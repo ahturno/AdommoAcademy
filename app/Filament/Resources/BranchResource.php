@@ -22,27 +22,27 @@ class BranchResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-map-pin';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'একাডেমিক সেটআপ';
+    protected static string|\UnitEnum|null $navigationGroup = 'Branch Management';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
-    protected static ?string $modelLabel = 'শাখা';
+    protected static ?string $modelLabel = 'Branch';
 
-    protected static ?string $pluralModelLabel = 'শাখাসমূহ';
+    protected static ?string $pluralModelLabel = 'Branches';
 
-    protected static ?string $navigationLabel = 'শাখাসমূহ';
+    protected static ?string $navigationLabel = 'Create Branch';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('প্রতিষ্ঠান')->relationship('institute', 'name')->required()->searchable()->preload(),
-            TextInput::make('name')->label('শাখার নাম')->required()->maxLength(150),
-            TextInput::make('code')->label('কোড')->required()->maxLength(30),
-            Textarea::make('address')->label('ঠিকানা'),
-            TextInput::make('phone')->label('ফোন')->tel()->maxLength(30),
-            TextInput::make('email')->label('ইমেইল')->email()->maxLength(150),
-            Toggle::make('is_main')->label('প্রধান শাখা'),
-            Select::make('status')->label('অবস্থা')->options(ActiveStatus::options())->default('active')->required(),
+            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            TextInput::make('name')->label('Branch Name')->required()->maxLength(150),
+            TextInput::make('code')->label('Code')->required()->maxLength(30),
+            Textarea::make('address')->label('Address'),
+            TextInput::make('phone')->label('Phone')->tel()->maxLength(30),
+            TextInput::make('email')->label('Email')->email()->maxLength(150),
+            Toggle::make('is_main')->label('Main Branch'),
+            Select::make('status')->label('Status')->options(ActiveStatus::options())->default('active')->required(),
         ]);
     }
 
@@ -50,14 +50,14 @@ class BranchResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('নাম')->searchable()->sortable(),
-                TextColumn::make('code')->label('কোড')->searchable(),
-                TextColumn::make('institute.name')->label('প্রতিষ্ঠান'),
-                IconColumn::make('is_main')->label('প্রধান শাখা')->boolean(),
-                TextColumn::make('status')->label('অবস্থা')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('name')->label('Name')->searchable()->sortable(),
+                TextColumn::make('code')->label('Code')->searchable(),
+                TextColumn::make('institute.name')->label('Institute'),
+                IconColumn::make('is_main')->label('Main Branch')->boolean(),
+                TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => $state?->label()),
             ])
             ->recordActions([
-                EditAction::make()->label('সম্পাদনা'),
+                EditAction::make()->label('Edit'),
             ]);
     }
 

@@ -21,24 +21,24 @@ class AcademicSessionResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'একাডেমিক সেটআপ';
+    protected static string|\UnitEnum|null $navigationGroup = 'Academic Function';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 12;
 
-    protected static ?string $modelLabel = 'শিক্ষাবর্ষ';
+    protected static ?string $modelLabel = 'Academic Session';
 
-    protected static ?string $pluralModelLabel = 'শিক্ষাবর্ষসমূহ';
+    protected static ?string $pluralModelLabel = 'Academic Sessions';
 
-    protected static ?string $navigationLabel = 'শিক্ষাবর্ষসমূহ';
+    protected static ?string $navigationLabel = 'Academic Session';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('প্রতিষ্ঠান')->relationship('institute', 'name')->required()->searchable()->preload(),
-            TextInput::make('name')->label('শিক্ষাবর্ষ (যেমন 2027)')->required()->maxLength(50),
-            DatePicker::make('starts_on')->label('শুরুর তারিখ')->required(),
-            DatePicker::make('ends_on')->label('শেষের তারিখ')->required(),
-            Toggle::make('is_current')->label('বর্তমান শিক্ষাবর্ষ'),
+            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            TextInput::make('name')->label('Academic Session (e.g. 2027)')->required()->maxLength(50),
+            DatePicker::make('starts_on')->label('Start Date')->required(),
+            DatePicker::make('ends_on')->label('End Date')->required(),
+            Toggle::make('is_current')->label('Current Academic Session'),
         ]);
     }
 
@@ -46,13 +46,13 @@ class AcademicSessionResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('শিক্ষাবর্ষ')->searchable()->sortable(),
-                TextColumn::make('starts_on')->label('শুরু')->date('d/m/Y'),
-                TextColumn::make('ends_on')->label('শেষ')->date('d/m/Y'),
-                IconColumn::make('is_current')->label('বর্তমান')->boolean(),
+                TextColumn::make('name')->label('Academic Session')->searchable()->sortable(),
+                TextColumn::make('starts_on')->label('Start Date')->date('d/m/Y'),
+                TextColumn::make('ends_on')->label('End Date')->date('d/m/Y'),
+                IconColumn::make('is_current')->label('Current')->boolean(),
             ])
             ->recordActions([
-                EditAction::make()->label('সম্পাদনা'),
+                EditAction::make()->label('Edit'),
             ]);
     }
 

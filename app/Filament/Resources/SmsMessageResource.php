@@ -12,7 +12,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
-/** প্রতিটা SMS-এর log — gateway না থাকলে queued (log mode) অবস্থায় থাকে */
+/** Log of every SMS — stays queued (log mode) without a gateway */
 class SmsMessageResource extends Resource
 {
     protected static ?string $model = SmsMessage::class;
@@ -21,13 +21,13 @@ class SmsMessageResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'SMS';
 
-    protected static ?int $navigationSort = 23;
+    protected static ?int $navigationSort = 5;
 
-    protected static ?string $modelLabel = 'SMS লগ';
+    protected static ?string $modelLabel = 'SMS Message';
 
-    protected static ?string $pluralModelLabel = 'SMS লগ';
+    protected static ?string $pluralModelLabel = 'SMS Log';
 
-    protected static ?string $navigationLabel = 'SMS লগ (queue)';
+    protected static ?string $navigationLabel = 'SMS Log';
 
     public static function canCreate(): bool
     {
@@ -43,13 +43,13 @@ class SmsMessageResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('queued_at')->label('সময়')->dateTime('d/m/Y H:i')->sortable(),
-                TextColumn::make('trigger_type')->label('ধরন')->badge()->formatStateUsing(fn ($state) => $state?->label()),
-                TextColumn::make('recipient_name')->label('প্রাপক')->searchable()->placeholder('—'),
-                TextColumn::make('recipient_phone')->label('ফোন')->searchable(),
-                TextColumn::make('message_body')->label('লেখা')->limit(70)->wrap(),
-                TextColumn::make('credits_charged')->label('credit'),
-                TextColumn::make('status')->label('অবস্থা')->badge()
+                TextColumn::make('queued_at')->label('Time')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('trigger_type')->label('Type')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('recipient_name')->label('Recipient')->searchable()->placeholder('—'),
+                TextColumn::make('recipient_phone')->label('Phone')->searchable(),
+                TextColumn::make('message_body')->label('Message')->limit(70)->wrap(),
+                TextColumn::make('credits_charged')->label('Credits'),
+                TextColumn::make('status')->label('Status')->badge()
                     ->color(fn ($state) => match ($state) {
                         SmsMessageStatus::Delivered, SmsMessageStatus::Sent => 'success',
                         SmsMessageStatus::Queued => 'warning',
@@ -59,8 +59,8 @@ class SmsMessageResource extends Resource
                 TextColumn::make('provider_key')->label('Gateway')->placeholder('—'),
             ])
             ->filters([
-                SelectFilter::make('status')->label('অবস্থা')->options(SmsMessageStatus::options()),
-                SelectFilter::make('trigger_type')->label('ধরন')->options(SmsTriggerType::options()),
+                SelectFilter::make('status')->label('Status')->options(SmsMessageStatus::options()),
+                SelectFilter::make('trigger_type')->label('Type')->options(SmsTriggerType::options()),
             ])
             ->defaultSort('id', 'desc');
     }

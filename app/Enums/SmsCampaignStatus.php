@@ -14,12 +14,12 @@ enum SmsCampaignStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => 'খসড়া',
-            self::Queued => 'অপেক্ষমাণ (queue)',
-            self::Sending => 'পাঠানো হচ্ছে',
-            self::Completed => 'সম্পন্ন',
-            self::Failed => 'ব্যর্থ',
-            self::Cancelled => 'বাতিল',
+            self::Draft => 'Draft',
+            self::Queued => 'Queued',
+            self::Sending => 'Sending',
+            self::Completed => 'Completed',
+            self::Failed => 'Failed',
+            self::Cancelled => 'Cancelled',
         };
     }
 

@@ -24,24 +24,24 @@ class SmsTemplateResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'SMS';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 2;
 
-    protected static ?string $modelLabel = 'SMS টেমপ্লেট';
+    protected static ?string $modelLabel = 'SMS Template';
 
-    protected static ?string $pluralModelLabel = 'SMS টেমপ্লেট';
+    protected static ?string $pluralModelLabel = 'SMS Templates';
 
-    protected static ?string $navigationLabel = 'SMS টেমপ্লেট';
+    protected static ?string $navigationLabel = 'SMS Templates';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('প্রতিষ্ঠান')->relationship('institute', 'name')->required()->searchable()->preload(),
-            TextInput::make('name')->label('টেমপ্লেটের নাম')->required()->maxLength(100),
-            Select::make('trigger_type')->label('কখন যাবে')->options(SmsTriggerType::options())->required(),
-            Textarea::make('body')->label('SMS-এর লেখা')->required()->rows(4)
-                ->helperText('Placeholder: {{student_name}}, {{guardian_name}}, {{batch_name}}, {{institute_name}}, {{date}}, {{amount}}, {{due_amount}}, {{due_date}}, {{receipt_number}}, {{exam_name}}, {{result}}। বাংলা SMS ৭০ অক্ষরে ১ credit।'),
-            Select::make('language')->label('ভাষা')->options(['bn' => 'বাংলা', 'en' => 'English'])->default('bn')->required(),
-            Toggle::make('is_active')->label('চালু আছে')->default(true),
+            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            TextInput::make('name')->label('Template Name')->required()->maxLength(100),
+            Select::make('trigger_type')->label('Trigger')->options(SmsTriggerType::options())->required(),
+            Textarea::make('body')->label('SMS Text')->required()->rows(4)
+                ->helperText('Placeholders: {{student_name}}, {{guardian_name}}, {{batch_name}}, {{institute_name}}, {{date}}, {{amount}}, {{due_amount}}, {{due_date}}, {{receipt_number}}, {{exam_name}}, {{result}}. A Bengali SMS uses 1 credit per 70 characters.'),
+            Select::make('language')->label('Language')->options(['bn' => 'Bengali', 'en' => 'English'])->default('bn')->required(),
+            Toggle::make('is_active')->label('Enabled')->default(true),
         ]);
     }
 
@@ -49,12 +49,12 @@ class SmsTemplateResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('নাম')->searchable(),
-                TextColumn::make('trigger_type')->label('ধরন')->badge()->formatStateUsing(fn ($state) => $state?->label()),
-                TextColumn::make('body')->label('লেখা')->limit(60)->wrap(),
-                IconColumn::make('is_active')->label('চালু')->boolean(),
+                TextColumn::make('name')->label('Name')->searchable(),
+                TextColumn::make('trigger_type')->label('Type')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('body')->label('Message')->limit(60)->wrap(),
+                IconColumn::make('is_active')->label('Active')->boolean(),
             ])
-            ->recordActions([EditAction::make()->label('সম্পাদনা')]);
+            ->recordActions([EditAction::make()->label('Edit')]);
     }
 
     public static function getPages(): array

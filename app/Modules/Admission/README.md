@@ -18,3 +18,6 @@ Student ভর্তি, guardian, enrollment, lead follow-up। Student deactiv
 1. **Tenant isolation:** প্রতিটা query-তে institute অনুযায়ী scope থাকতে হবে — এক institute অন্যের data দেখতে পারবে না। এই module-এর test-এ isolation test বাধ্যতামূলক।
 2. অন্য module-এর table সরাসরি বদলানো যাবে না — দরকার হলে সেই module-এর Service/Action ডাকতে হবে।
 3. নতুন feature যোগ করলে এই README আপডেট করতে হবে।
+
+## Implemented (2026-12-22, part 2)
+`online_admission_requests` (pending/approved/rejected, approve/reject actions) + ID Cards Filament page (printable student cards).

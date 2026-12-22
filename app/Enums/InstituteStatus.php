@@ -11,9 +11,9 @@ enum InstituteStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Active => 'সক্রিয়',
-            self::Suspended => 'স্থগিত',
-            self::Closed => 'বন্ধ',
+            self::Active => 'Active',
+            self::Suspended => 'Suspended',
+            self::Closed => 'Closed',
         };
     }
 

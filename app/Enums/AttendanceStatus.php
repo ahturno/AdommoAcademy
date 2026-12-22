@@ -13,11 +13,11 @@ enum AttendanceStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Present => 'উপস্থিত',
-            self::Absent => 'অনুপস্থিত',
-            self::Late => 'দেরিতে এসেছে',
-            self::Leave => 'ছুটি',
-            self::Holiday => 'ছুটির দিন',
+            self::Present => 'Present',
+            self::Absent => 'Absent',
+            self::Late => 'Late',
+            self::Leave => 'Leave',
+            self::Holiday => 'Holiday',
         };
     }
 

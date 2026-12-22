@@ -13,11 +13,11 @@ enum StudentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Active => 'সক্রিয়',
-            self::Inactive => 'নিষ্ক্রিয়',
-            self::Deactivated => 'ডিঅ্যাক্টিভেটেড',
-            self::Alumni => 'প্রাক্তন',
-            self::Graduated => 'উত্তীর্ণ',
+            self::Active => 'Active',
+            self::Inactive => 'Inactive',
+            self::Deactivated => 'Deactivated',
+            self::Alumni => 'Alumni',
+            self::Graduated => 'Graduated',
         };
     }
 

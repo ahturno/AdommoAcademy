@@ -15,13 +15,13 @@ enum PaymentMethod: string
     public function label(): string
     {
         return match ($this) {
-            self::Cash => 'নগদ',
-            self::Bkash => 'বিকাশ',
-            self::Nagad => 'নগদ (Nagad)',
-            self::Rocket => 'রকেট',
-            self::Bank => 'ব্যাংক',
-            self::Online => 'অনলাইন',
-            self::Other => 'অন্যান্য',
+            self::Cash => 'Cash',
+            self::Bkash => 'bKash',
+            self::Nagad => 'Nagad',
+            self::Rocket => 'Rocket',
+            self::Bank => 'Bank',
+            self::Online => 'Online',
+            self::Other => 'Other',
         };
     }
 

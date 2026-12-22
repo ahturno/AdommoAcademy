@@ -13,9 +13,12 @@ use Filament\Tables\Table;
 class NoticeResource extends Resource {
  protected static ?string $model = \App\Modules\Platform\Models\Notice::class;
  protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-megaphone';
- protected static string|\UnitEnum|null $navigationGroup = 'যোগাযোগ';
- protected static ?int $navigationSort = 35;
- public static function form(Schema $schema): Schema { return $schema->components([Select::make('institute_id')->label('প্রতিষ্ঠান')->relationship('institute','name')->required(),TextInput::make('title')->label('শিরোনাম')->required(),Textarea::make('body')->label('নোটিশ')->required(),Select::make('batch_id')->label('ব্যাচ (খালি = সবার জন্য)')->relationship('batch','name')->searchable(),Select::make('status')->label('অবস্থা')->options(['draft'=>'খসড়া','published'=>'প্রকাশিত'])->required(),DatePicker::make('expires_on')->label('মেয়াদ শেষ')] ); }
- public static function table(Table $table): Table { return $table->columns([TextColumn::make('title')->label('শিরোনাম')->searchable(),TextColumn::make('batch.name')->label('ব্যাচ'),TextColumn::make('status')->label('অবস্থা')->badge(),TextColumn::make('created_at')->label('তারিখ')->date()])->recordActions([EditAction::make()->label('সম্পাদনা')]); }
+ protected static string|\UnitEnum|null $navigationGroup = 'Notice';
+ protected static ?int $navigationSort = 1;
+ protected static ?string $navigationLabel = 'Notices';
+ protected static ?string $pluralModelLabel = 'Notices';
+ protected static ?string $modelLabel = 'Notice';
+ public static function form(Schema $schema): Schema { return $schema->components([Select::make('institute_id')->label('Institute')->relationship('institute','name')->required(),TextInput::make('title')->label('Title')->required(),Textarea::make('body')->label('Notice Body')->required(),Select::make('batch_id')->label('Batch (empty = for everyone)')->relationship('batch','name')->searchable(),Select::make('status')->label('Status')->options(['draft'=>'Draft','published'=>'Published'])->required(),DatePicker::make('expires_on')->label('Expiry Date')] ); }
+ public static function table(Table $table): Table { return $table->columns([TextColumn::make('title')->label('Title')->searchable(),TextColumn::make('batch.name')->label('Batch'),TextColumn::make('status')->label('Status')->badge(),TextColumn::make('created_at')->label('Date')->date()])->recordActions([EditAction::make()->label('Edit')]); }
  public static function getPages(): array { return ['index'=>Pages\ListNotices::route('/'),'create'=>Pages\CreateNotice::route('/create'),'edit'=>Pages\EditNotice::route('/{record}/edit')]; }
 }

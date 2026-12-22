@@ -92,7 +92,7 @@ it('student logs in and sees only own dashboard', function () {
     $this->get('/student')->assertRedirect('/student/login');
     $this->post('/student/login', ['identifier' => $student->student_code, 'password' => 'secret123'])
         ->assertRedirect('/student');
-    $this->get('/student')->assertOk()->assertSee('রহিম উদ্দিন')->assertSee('ছুটির নোটিশ');
+    $this->get('/student')->assertOk()->assertSee('Rahim Uddin')->assertSee('ছুটির নোটিশ');
     $this->get('/')->assertOk()->assertSee('ADOMMO ERP');
     $this->get('/health')->assertOk()->assertJson(['status' => 'ok']);
 });

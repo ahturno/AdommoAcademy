@@ -15,7 +15,7 @@ class CreateFeePayment extends CreateRecord
 {
     protected static string $resource = FeePaymentResource::class;
 
-    /** Payment সবসময় FeeService দিয়ে — allocation/ledger/রসিদ এক জায়গায় */
+    /** Payments always go through FeeService — allocation/ledger/receipt in one place */
     protected function handleRecordCreation(array $data): Model
     {
         $student = Student::withoutGlobalScopes()->findOrFail($data['student_id']);
@@ -41,6 +41,6 @@ class CreateFeePayment extends CreateRecord
 
     protected function getCreatedNotificationTitle(): ?string
     {
-        return 'ফি জমা হয়েছে — রসিদ নং '.$this->record->receipt_number;
+        return 'Fee received — receipt no. '.$this->record->receipt_number;
     }
 }

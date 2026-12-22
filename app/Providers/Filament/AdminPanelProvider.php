@@ -6,8 +6,11 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\HtmlString;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use App\Filament\Widgets\OverviewStatsWidget;
@@ -31,8 +34,39 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->colors([
                 'primary' => Color::hex('#0B3C6C'),
-                'success' => Color::hex('#1E9E6A'),
+                'success' => Color::hex('#0E9F6E'),
             ])
+            ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('16rem')
+            ->navigationGroups([
+                NavigationGroup::make('Accountant'),
+                NavigationGroup::make('Academic Function'),
+                NavigationGroup::make('Branch Management'),
+                NavigationGroup::make('Admission Management'),
+                NavigationGroup::make('Student Details'),
+                NavigationGroup::make('Student Attendance'),
+                NavigationGroup::make('Result Management'),
+                NavigationGroup::make('Class Routine'),
+                NavigationGroup::make('Homework & Class Task'),
+                NavigationGroup::make('Student Reports'),
+                NavigationGroup::make('Teachers Management'),
+                NavigationGroup::make('Employee Management'),
+                NavigationGroup::make('Fee Collection'),
+                NavigationGroup::make('Income'),
+                NavigationGroup::make('Expense'),
+                NavigationGroup::make('Materials'),
+                NavigationGroup::make('Salary'),
+                NavigationGroup::make('Notice'),
+                NavigationGroup::make('Leads'),
+                NavigationGroup::make('SMS'),
+                NavigationGroup::make('ID Cards'),
+                NavigationGroup::make('Roles & Permissions'),
+                NavigationGroup::make('General Settings'),
+            ])
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): HtmlString => new HtmlString('<link rel="stylesheet" href="'.asset('css/adommo-theme.css').'">'),
+            )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

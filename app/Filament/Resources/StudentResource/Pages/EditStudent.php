@@ -13,7 +13,7 @@ class EditStudent extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make()->label('মুছে ফেলুন'),
+            DeleteAction::make()->label('Delete'),
         ];
     }
 }

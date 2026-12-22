@@ -16,7 +16,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
-/** SMS credit ledger — pending balance-add এখান থেকে অনুমোদন/প্রত্যাখ্যান */
+/** SMS credit ledger — approve/reject pending balance additions here */
 class SmsWalletTransactionResource extends Resource
 {
     protected static ?string $model = SmsWalletTransaction::class;
@@ -25,13 +25,13 @@ class SmsWalletTransactionResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'SMS';
 
-    protected static ?int $navigationSort = 22;
+    protected static ?int $navigationSort = 6;
 
-    protected static ?string $modelLabel = 'SMS লেজার';
+    protected static ?string $modelLabel = 'SMS Ledger Entry';
 
-    protected static ?string $pluralModelLabel = 'SMS লেজার';
+    protected static ?string $pluralModelLabel = 'SMS Ledger';
 
-    protected static ?string $navigationLabel = 'SMS লেজার ও অনুমোদন';
+    protected static ?string $navigationLabel = 'SMS Ledger';
 
     public static function canCreate(): bool
     {
@@ -47,56 +47,56 @@ class SmsWalletTransactionResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('created_at')->label('সময়')->dateTime('d/m/Y H:i')->sortable(),
-                TextColumn::make('type')->label('ধরন')->badge()->formatStateUsing(fn ($state) => $state?->label()),
-                TextColumn::make('credits')->label('credit')
+                TextColumn::make('created_at')->label('Time')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('type')->label('Type')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('credits')->label('Credits')
                     ->formatStateUsing(fn ($state) => ($state > 0 ? '+' : '').$state)
                     ->color(fn ($state) => $state > 0 ? 'success' : 'danger'),
-                TextColumn::make('balance_after')->label('পরের ব্যালেন্স'),
-                TextColumn::make('amount_paid')->label('টাকা (৳)')->money('BDT')->placeholder('—'),
-                TextColumn::make('transaction_reference')->label('রেফারেন্স')->placeholder('—')->searchable(),
-                TextColumn::make('status')->label('অবস্থা')->badge()
+                TextColumn::make('balance_after')->label('Balance After'),
+                TextColumn::make('amount_paid')->label('Amount (Tk)')->money('BDT')->placeholder('—'),
+                TextColumn::make('transaction_reference')->label('Reference')->placeholder('—')->searchable(),
+                TextColumn::make('status')->label('Status')->badge()
                     ->color(fn ($state) => match ($state) {
                         SmsWalletTransactionStatus::Completed => 'success',
                         SmsWalletTransactionStatus::Pending => 'warning',
                         default => 'danger',
                     })
                     ->formatStateUsing(fn ($state) => $state?->label()),
-                TextColumn::make('notes')->label('নোট')->limit(40)->wrap(),
+                TextColumn::make('notes')->label('Notes')->limit(40)->wrap(),
             ])
             ->filters([
-                SelectFilter::make('status')->label('অবস্থা')->options(SmsWalletTransactionStatus::options()),
-                SelectFilter::make('type')->label('ধরন')->options(SmsWalletTransactionType::options()),
+                SelectFilter::make('status')->label('Status')->options(SmsWalletTransactionStatus::options()),
+                SelectFilter::make('type')->label('Type')->options(SmsWalletTransactionType::options()),
             ])
             ->defaultSort('id', 'desc')
             ->recordActions([
                 Action::make('approve')
-                    ->label('অনুমোদন করুন')
+                    ->label('Approve')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalHeading('ব্যালেন্স যোগ অনুমোদন করবেন?')
-                    ->modalDescription(fn (SmsWalletTransaction $record) => "{$record->credits} credit wallet-এ যোগ হবে।")
+                    ->modalHeading('Approve this balance addition?')
+                    ->modalDescription(fn (SmsWalletTransaction $record) => "{$record->credits} credits will be added to the wallet.")
                     ->visible(fn (SmsWalletTransaction $record) => $record->status === SmsWalletTransactionStatus::Pending)
                     ->action(function (SmsWalletTransaction $record) {
                         try {
                             app(SmsService::class)->approveBalanceAdd($record, auth()->user());
-                            Notification::make()->title('অনুমোদন হয়েছে — ব্যালেন্স যোগ হয়েছে')->success()->send();
+                            Notification::make()->title('Approved — balance added')->success()->send();
                         } catch (\DomainException $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }
                     }),
                 Action::make('reject')
-                    ->label('প্রত্যাখ্যান')
+                    ->label('Reject')
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->schema([TextInput::make('reason')->label('কারণ')->maxLength(255)])
+                    ->schema([TextInput::make('reason')->label('Reason')->maxLength(255)])
                     ->visible(fn (SmsWalletTransaction $record) => $record->status === SmsWalletTransactionStatus::Pending)
                     ->action(function (SmsWalletTransaction $record, array $data) {
                         try {
                             app(SmsService::class)->rejectBalanceAdd($record, auth()->user(), $data['reason'] ?? null);
-                            Notification::make()->title('অনুরোধ প্রত্যাখ্যান করা হয়েছে')->success()->send();
+                            Notification::make()->title('Request rejected')->success()->send();
                         } catch (\DomainException $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }

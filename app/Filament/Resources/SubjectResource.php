@@ -19,25 +19,25 @@ class SubjectResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-book-open';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'একাডেমিক সেটআপ';
+    protected static string|\UnitEnum|null $navigationGroup = 'Academic Function';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 2;
 
-    protected static ?string $modelLabel = 'বিষয়';
+    protected static ?string $modelLabel = 'Subject';
 
-    protected static ?string $pluralModelLabel = 'বিষয়সমূহ';
+    protected static ?string $pluralModelLabel = 'Subjects';
 
-    protected static ?string $navigationLabel = 'বিষয়সমূহ';
+    protected static ?string $navigationLabel = 'Create Subject';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('প্রতিষ্ঠান')->relationship('institute', 'name')->required()->searchable()->preload(),
-            TextInput::make('name')->label('বিষয়ের নাম (English)')->required()->maxLength(150),
-            TextInput::make('name_bn')->label('বিষয়ের নাম (বাংলা)')->maxLength(150),
-            TextInput::make('code')->label('কোড')->maxLength(30),
-            Select::make('type')->label('ধরন')->options(['general' => 'সাধারণ', 'science' => 'বিজ্ঞান', 'commerce' => 'ব্যবসায় শিক্ষা', 'arts' => 'মানবিক', 'language' => 'ভাষা', 'other' => 'অন্যান্য']),
-            Select::make('status')->label('অবস্থা')->options(ActiveStatus::options())->default('active')->required(),
+            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            TextInput::make('name')->label('Subject Name (English)')->required()->maxLength(150),
+            TextInput::make('name_bn')->label('Subject Name (Bengali)')->maxLength(150),
+            TextInput::make('code')->label('Code')->maxLength(30),
+            Select::make('type')->label('Type')->options(['general' => 'General', 'science' => 'Science', 'commerce' => 'Business Studies', 'arts' => 'Humanities', 'language' => 'Language', 'other' => 'Other']),
+            Select::make('status')->label('Status')->options(ActiveStatus::options())->default('active')->required(),
         ]);
     }
 
@@ -45,13 +45,13 @@ class SubjectResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('নাম')->searchable()->sortable(),
-                TextColumn::make('name_bn')->label('বাংলা নাম')->searchable(),
-                TextColumn::make('code')->label('কোড')->searchable(),
-                TextColumn::make('status')->label('অবস্থা')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('name')->label('Name')->searchable()->sortable(),
+                TextColumn::make('name_bn')->label('Bengali Name')->searchable(),
+                TextColumn::make('code')->label('Code')->searchable(),
+                TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => $state?->label()),
             ])
             ->recordActions([
-                EditAction::make()->label('সম্পাদনা'),
+                EditAction::make()->label('Edit'),
             ]);
     }
 

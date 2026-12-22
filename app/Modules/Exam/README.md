@@ -21,3 +21,6 @@ Exam, question bank, marks entry, combined/mega exam merit, grade scale, report 
 
 ## বাস্তবায়িত (2026-12-22)
 `exam_categories, exams, exam_batches, exam_papers, exam_marks` + ExamService (marks entry, grade, merit, result publish + guardian SMS queue)। Question bank/combined result পরের ধাপ।
+
+## Implemented (2026-12-22, part 2)
+`combine_results` (exam_ids JSON, optional batch) + `CombineResultService` combined merit from ExamMark totals + Filament resource with merit view page.

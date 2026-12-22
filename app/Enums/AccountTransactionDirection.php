@@ -10,8 +10,8 @@ enum AccountTransactionDirection: string
     public function label(): string
     {
         return match ($this) {
-            self::In => 'জমা',
-            self::Out => 'খরচ/বের',
+            self::In => 'In',
+            self::Out => 'Out',
         };
     }
 

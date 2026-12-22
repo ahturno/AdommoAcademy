@@ -21,27 +21,27 @@ class FeeCategoryResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-tag';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'ফি ও হিসাব';
+    protected static string|\UnitEnum|null $navigationGroup = 'Fee Collection';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 1;
 
-    protected static ?string $modelLabel = 'ফি খাত';
+    protected static ?string $modelLabel = 'Fee Category';
 
-    protected static ?string $pluralModelLabel = 'ফি খাতসমূহ';
+    protected static ?string $pluralModelLabel = 'Fee Categories';
 
-    protected static ?string $navigationLabel = 'ফি খাতসমূহ';
+    protected static ?string $navigationLabel = 'Fee Categories';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('প্রতিষ্ঠান')->relationship('institute', 'name')->required()->searchable()->preload(),
-            TextInput::make('name')->label('খাতের নাম')->required()->maxLength(100)
-                ->helperText('যেমন: মাসিক বেতন, ভর্তি ফি, পরীক্ষার ফি'),
-            TextInput::make('slug')->label('কোড (slug)')->required()->maxLength(80)
-                ->helperText('English ছোট হাতের, যেমন monthly_tuition'),
-            Toggle::make('is_recurring')->label('প্রতি মাসে আসে (recurring)'),
-            TextInput::make('sort_order')->label('ক্রম')->numeric()->default(0),
-            Select::make('status')->label('অবস্থা')->options(ActiveStatus::options())->default('active')->required(),
+            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            TextInput::make('name')->label('Category Name')->required()->maxLength(100)
+                ->helperText('e.g. Monthly Tuition, Admission Fee, Exam Fee'),
+            TextInput::make('slug')->label('Code (Slug)')->required()->maxLength(80)
+                ->helperText('Lowercase English, e.g. monthly_tuition'),
+            Toggle::make('is_recurring')->label('Recurring Monthly'),
+            TextInput::make('sort_order')->label('Sort Order')->numeric()->default(0),
+            Select::make('status')->label('Status')->options(ActiveStatus::options())->default('active')->required(),
         ]);
     }
 
@@ -49,12 +49,12 @@ class FeeCategoryResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('খাত')->searchable()->sortable(),
-                TextColumn::make('slug')->label('কোড'),
-                IconColumn::make('is_recurring')->label('মাসিক')->boolean(),
-                TextColumn::make('status')->label('অবস্থা')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('name')->label('Fee Category')->searchable()->sortable(),
+                TextColumn::make('slug')->label('Code'),
+                IconColumn::make('is_recurring')->label('Monthly')->boolean(),
+                TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => $state?->label()),
             ])
-            ->recordActions([EditAction::make()->label('সম্পাদনা')]);
+            ->recordActions([EditAction::make()->label('Edit')]);
     }
 
     public static function getPages(): array

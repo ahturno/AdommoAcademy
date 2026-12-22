@@ -22,33 +22,33 @@ class BatchResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'একাডেমিক সেটআপ';
+    protected static string|\UnitEnum|null $navigationGroup = 'Academic Function';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 11;
 
-    protected static ?string $modelLabel = 'ব্যাচ';
+    protected static ?string $modelLabel = 'Batch';
 
-    protected static ?string $pluralModelLabel = 'ব্যাচসমূহ';
+    protected static ?string $pluralModelLabel = 'Batches';
 
-    protected static ?string $navigationLabel = 'ব্যাচসমূহ';
+    protected static ?string $navigationLabel = 'Create Batch';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('institute_id')->label('প্রতিষ্ঠান')->relationship('institute', 'name')->required()->searchable()->preload(),
-            Select::make('branch_id')->label('শাখা')->relationship('branch', 'name')->required()->searchable()->preload(),
-            Select::make('academic_session_id')->label('শিক্ষাবর্ষ')->relationship('academicSession', 'name')->required()->preload(),
-            Select::make('academic_class_id')->label('ক্লাস')->relationship('academicClass', 'name')->required()->preload(),
-            TextInput::make('name')->label('ব্যাচের নাম')->required()->maxLength(150),
-            TextInput::make('code')->label('কোড')->required()->maxLength(30),
-            TextInput::make('capacity')->label('আসন সংখ্যা (capacity)')->numeric()->default(10)->required()
-                ->helperText('সাধারণত ১০ জন; পূর্ণ হলেও ভর্তি আটকাবে না — সতর্কতা ও waitlist আসবে।'),
-            Toggle::make('allow_over_capacity')->label('Capacity-র বেশি ভর্তি চলবে (soft limit)')->default(true),
-            Toggle::make('waitlist_enabled')->label('Waitlist চালু')->default(true),
-            DatePicker::make('starts_on')->label('শুরুর তারিখ'),
-            DatePicker::make('ends_on')->label('শেষের তারিখ'),
-            Select::make('status')->label('অবস্থা')->options(BatchStatus::options())->default('active')->required(),
-            Textarea::make('notes')->label('নোট'),
+            Select::make('institute_id')->label('Institute')->relationship('institute', 'name')->required()->searchable()->preload(),
+            Select::make('branch_id')->label('Branch')->relationship('branch', 'name')->required()->searchable()->preload(),
+            Select::make('academic_session_id')->label('Academic Session')->relationship('academicSession', 'name')->required()->preload(),
+            Select::make('academic_class_id')->label('Class')->relationship('academicClass', 'name')->required()->preload(),
+            TextInput::make('name')->label('Batch Name')->required()->maxLength(150),
+            TextInput::make('code')->label('Code')->required()->maxLength(30),
+            TextInput::make('capacity')->label('Seats (Capacity)')->numeric()->default(10)->required()
+                ->helperText('Usually 10 students; admission will not be blocked when full — a warning and waitlist will apply.'),
+            Toggle::make('allow_over_capacity')->label('Admission beyond capacity is allowed (soft limit)')->default(true),
+            Toggle::make('waitlist_enabled')->label('Enable Waitlist')->default(true),
+            DatePicker::make('starts_on')->label('Start Date'),
+            DatePicker::make('ends_on')->label('End Date'),
+            Select::make('status')->label('Status')->options(BatchStatus::options())->default('active')->required(),
+            Textarea::make('notes')->label('Notes'),
         ]);
     }
 
@@ -56,18 +56,18 @@ class BatchResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('নাম')->searchable()->sortable(),
-                TextColumn::make('code')->label('কোড')->searchable(),
-                TextColumn::make('academicClass.name')->label('ক্লাস'),
-                TextColumn::make('branch.name')->label('শাখা'),
-                TextColumn::make('seats')->label('শিক্ষার্থী / আসন')
+                TextColumn::make('name')->label('Name')->searchable()->sortable(),
+                TextColumn::make('code')->label('Code')->searchable(),
+                TextColumn::make('academicClass.name')->label('Class'),
+                TextColumn::make('branch.name')->label('Branch'),
+                TextColumn::make('seats')->label('Students / Seats')
                     ->state(fn (Batch $record) => $record->activeStudentCount().' / '.$record->capacity)
                     ->badge()
                     ->color(fn (Batch $record) => $record->isFull() ? 'warning' : 'success'),
-                TextColumn::make('status')->label('অবস্থা')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => $state?->label()),
             ])
             ->recordActions([
-                EditAction::make()->label('সম্পাদনা'),
+                EditAction::make()->label('Edit'),
             ]);
     }
 

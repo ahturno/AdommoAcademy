@@ -11,9 +11,9 @@ enum AttendanceSessionStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => 'খসড়া',
-            self::Submitted => 'জমা দেওয়া',
-            self::Approved => 'অনুমোদিত',
+            self::Draft => 'Draft',
+            self::Submitted => 'Submitted',
+            self::Approved => 'Approved',
         };
     }
 

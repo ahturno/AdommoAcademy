@@ -27,26 +27,26 @@ class SmsWalletResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'SMS';
 
-    protected static ?int $navigationSort = 21;
+    protected static ?int $navigationSort = 3;
 
-    protected static ?string $modelLabel = 'SMS ওয়ালেট';
+    protected static ?string $modelLabel = 'SMS Wallet';
 
-    protected static ?string $pluralModelLabel = 'SMS ওয়ালেট';
+    protected static ?string $pluralModelLabel = 'SMS Wallets';
 
-    protected static ?string $navigationLabel = 'SMS ওয়ালেট ও ব্যালেন্স';
+    protected static ?string $navigationLabel = 'SMS Wallet';
 
     public static function canCreate(): bool
     {
-        return false; // এক institute-এর একটাই wallet, service দিয়ে তৈরি হয়
+        return false; // one wallet per institute, created by the service
     }
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('balance_credits')->label('বর্তমান ব্যালেন্স (credit)')->numeric()->disabled()->dehydrated(false)
-                ->helperText('ব্যালেন্স সরাসরি বদলানো যায় না — balance add অনুমোদন বা সমন্বয় দিয়ে বদলাবে, ledger-এ হিসাব থাকবে।'),
-            TextInput::make('low_balance_threshold')->label('কম ব্যালেন্স সতর্কতা (credit)')->numeric()->minValue(0),
-            Select::make('status')->label('অবস্থা')->options(SmsWalletStatus::options())->required(),
+            TextInput::make('balance_credits')->label('Current Balance (credits)')->numeric()->disabled()->dehydrated(false)
+                ->helperText('The balance cannot be changed directly — it changes through an approved balance addition or an adjustment, recorded in the ledger.'),
+            TextInput::make('low_balance_threshold')->label('Low Balance Alert (credits)')->numeric()->minValue(0),
+            Select::make('status')->label('Status')->options(SmsWalletStatus::options())->required(),
         ]);
     }
 
@@ -54,24 +54,24 @@ class SmsWalletResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('institute.name')->label('প্রতিষ্ঠান'),
-                TextColumn::make('balance_credits')->label('ব্যালেন্স (credit)')->sortable()
+                TextColumn::make('institute.name')->label('Institute'),
+                TextColumn::make('balance_credits')->label('Balance (credits)')->sortable()
                     ->badge()
                     ->color(fn (SmsWallet $record) => $record->isLowBalance() ? 'danger' : 'success'),
-                TextColumn::make('total_purchased_credits')->label('মোট কেনা'),
-                TextColumn::make('total_used_credits')->label('মোট ব্যবহৃত'),
-                TextColumn::make('status')->label('অবস্থা')->badge()->formatStateUsing(fn ($state) => $state?->label()),
+                TextColumn::make('total_purchased_credits')->label('Total Purchased'),
+                TextColumn::make('total_used_credits')->label('Total Used'),
+                TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => $state?->label()),
             ])
             ->recordActions([
                 Action::make('requestBalanceAdd')
-                    ->label('ব্যালেন্স যোগের অনুরোধ')
+                    ->label('Request Balance Addition')
                     ->icon('heroicon-o-plus-circle')
                     ->color('success')
                     ->schema([
-                        TextInput::make('credits')->label('কত credit')->numeric()->required()->minValue(1),
-                        TextInput::make('amount_paid')->label('টাকা দেওয়া হয়েছে (৳)')->numeric()->minValue(0),
-                        Select::make('payment_method')->label('মাধ্যম')->options(PaymentMethod::options())->default('bkash'),
-                        TextInput::make('transaction_reference')->label('TrxID / রেফারেন্স')->maxLength(100),
+                        TextInput::make('credits')->label('Credits')->numeric()->required()->minValue(1),
+                        TextInput::make('amount_paid')->label('Amount Paid (Tk)')->numeric()->minValue(0),
+                        Select::make('payment_method')->label('Method')->options(PaymentMethod::options())->default('bkash'),
+                        TextInput::make('transaction_reference')->label('TrxID / Reference')->maxLength(100),
                     ])
                     ->action(function (SmsWallet $record, array $data) {
                         try {
@@ -83,19 +83,19 @@ class SmsWalletResource extends Resource
                                 $data['transaction_reference'] ?? null,
                             );
                             Notification::make()
-                                ->title('অনুরোধ জমা হয়েছে — অনুমোদন হলে ব্যালেন্স যোগ হবে')
-                                ->body('SMS লেজার পেজ থেকে অনুমোদন করুন।')
+                                ->title('Request submitted — balance will be added after approval')
+                                ->body('Approve it from the SMS Ledger page.')
                                 ->success()->send();
                         } catch (\DomainException $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }
                     }),
                 Action::make('adjustCredits')
-                    ->label('বোনাস/সমন্বয়')
+                    ->label('Bonus/Adjustment')
                     ->icon('heroicon-o-adjustments-horizontal')
                     ->schema([
-                        TextInput::make('credits')->label('credit (+ যোগ / − বিয়োগ)')->numeric()->required(),
-                        TextInput::make('notes')->label('কারণ')->maxLength(255),
+                        TextInput::make('credits')->label('Credits (+ add / - deduct)')->numeric()->required(),
+                        TextInput::make('notes')->label('Reason')->maxLength(255),
                     ])
                     ->action(function (SmsWallet $record, array $data) {
                         try {
@@ -105,12 +105,12 @@ class SmsWalletResource extends Resource
                                 SmsWalletTransactionType::Adjustment,
                                 $data['notes'] ?? null,
                             );
-                            Notification::make()->title('সমন্বয় হয়েছে, ledger-এ হিসাব আছে')->success()->send();
+                            Notification::make()->title('Adjustment applied and recorded in the ledger')->success()->send();
                         } catch (\DomainException $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }
                     }),
-                EditAction::make()->label('সেটিংস'),
+                EditAction::make()->label('Settings'),
             ]);
     }
 

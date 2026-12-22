@@ -8,7 +8,7 @@ use App\Modules\Platform\Models\Notice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-/** Student Panel: নিজের result, attendance, fee/due, notice — শুধু নিজের record। */
+/** Student Panel: own result, attendance, fee/due, notices — only own records. */
 class StudentPanelController extends Controller
 {
     public function showLogin() { return view('student.login'); }
@@ -17,7 +17,7 @@ class StudentPanelController extends Controller
         $data = $request->validate(['identifier'=>'required|string','password'=>'required|string']);
         $user = User::where('username',$data['identifier'])->orWhere('email',$data['identifier'])->orWhere('phone',$data['identifier'])->first();
         if (!$user || !Hash::check($data['password'],$user->password) || !$user->student) {
-            return back()->withErrors(['identifier'=>'শিক্ষার্থী কোড/ইমেইল বা পাসওয়ার্ড মেলেনি।'])->onlyInput('identifier');
+            return back()->withErrors(['identifier'=>'Student code/email or password did not match.'])->onlyInput('identifier');
         }
         Auth::login($user); $request->session()->regenerate();
         return redirect()->route('student.dashboard');
