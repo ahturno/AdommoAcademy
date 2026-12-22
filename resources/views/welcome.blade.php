@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADOMMO ERP — কোচিং ম্যানেজমেন্ট সিস্টেম</title><style>
+body{font-family:system-ui,sans-serif;margin:0;background:linear-gradient(135deg,#0b3c6c,#1e9e6a);color:#fff;min-height:100vh;display:grid;place-items:center}
+.box{text-align:center;padding:32px;max-width:720px}h1{font-size:clamp(36px,7vw,64px);margin:0}
+p{font-size:18px;opacity:.92;line-height:1.7}.btn{display:inline-block;margin:10px;padding:14px 26px;border-radius:12px;background:#fff;color:#0b3c6c;font-weight:800;text-decoration:none}
+.btn.green{background:#fbbf24;color:#78350f}
+</style></head><body><div class="box"><h1>ADOMMO ERP</h1>
+<p>কোচিং ও শিক্ষাপ্রতিষ্ঠানের সম্পূর্ণ ম্যানেজমেন্ট — ভর্তি, ব্যাচ, হাজিরা, ফি সংগ্রহ, বাল্ক SMS, পরীক্ষা ও ফলাফল, শিক্ষক বেতন আর স্টুডেন্ট প্যানেল এক জায়গায়।</p>
+<a class="btn" href="/admin">প্রতিষ্ঠান লগইন</a><a class="btn green" href="/student/login">স্টুডেন্ট লগইন</a>
+</div></body></html>

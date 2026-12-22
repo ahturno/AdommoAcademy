@@ -1,0 +1,224 @@
+<?php
+
+namespace App\Modules\Admission\Services;
+
+use App\Enums\EnrollmentStatus;
+use App\Enums\StudentStatus;
+use App\Modules\Academic\Models\Batch;
+use App\Modules\Admission\Models\Guardian;
+use App\Modules\Admission\Models\Student;
+use App\Modules\Admission\Models\StudentEnrollment;
+use App\Modules\Platform\Models\Institute;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Admission workflow (ERD 11.1-এর core অংশ): এক transaction-এ
+ * student (auto student code) + primary guardian + batch enrollment।
+ * Fee invoice / welcome SMS / student login user — সংশ্লিষ্ট module এলে
+ * এখানেই যোগ হবে।
+ *
+ * Capacity soft limit (ERD D8): batch পূর্ণ হলে block নয় —
+ * warning ফেরত আসে, enrollment waitlisted হয় (waitlist চালু থাকলে),
+ * অথবা force_over_capacity দিলে allow_over_capacity থাকা সাপেক্ষে
+ * সরাসরি active হয়।
+ */
+class AdmissionService
+{
+    /**
+     * @param  array<string, mixed>  $studentData  name_en আবশ্যক; বাকি students column
+     * @param  array<string, mixed>|null  $guardianData  name + phone দিলে primary guardian যুক্ত হবে
+     * @param  array{code_prefix?: string, force_over_capacity?: bool, monthly_fee_amount?: float|null, discount_percent?: float, enrolled_on?: string}  $options
+     * @return array{student: Student, enrollment: StudentEnrollment, guardian: ?Guardian, warnings: list<string>}
+     */
+    public function admit(Institute $institute, Batch $batch, array $studentData, ?array $guardianData = null, array $options = []): array
+    {
+        if ($batch->institute_id !== $institute->id) {
+            throw new DomainException('Batch-টি এই institute-এর নয়।');
+        }
+
+        return DB::transaction(function () use ($institute, $batch, $studentData, $guardianData, $options) {
+            $warnings = [];
+
+            // Duplicate সতর্কতা (hard block নয় — ভাইবোন একই phone ব্যবহার করতে পারে, ERD 33)
+            $phone = $studentData['phone'] ?? ($guardianData['phone'] ?? null);
+            if ($phone && Student::withoutGlobalScopes()
+                ->where('institute_id', $institute->id)
+                ->where(fn ($q) => $q->where('phone', $phone)->orWhere('whatsapp_phone', $phone))
+                ->where('name_en', $studentData['name_en'] ?? '')
+                ->exists()) {
+                $warnings[] = 'একই নাম ও phone-এ আগেই একজন শিক্ষার্থী আছে — duplicate কিনা যাচাই করুন।';
+            }
+
+            $student = Student::create(array_merge($studentData, [
+                'institute_id' => $institute->id,
+                'branch_id' => $studentData['branch_id'] ?? $batch->branch_id,
+                'student_code' => $studentData['student_code']
+                    ?? $this->generateStudentCode($institute, $options['code_prefix'] ?? 'STU'),
+                'admission_date' => $studentData['admission_date'] ?? now()->toDateString(),
+                'status' => StudentStatus::Active,
+            ]));
+
+            $guardian = null;
+            if (! empty($guardianData['name']) && ! empty($guardianData['phone'])) {
+                // একই guardian-এর একাধিক সন্তান: phone মিললে পুরনো guardian-ই ব্যবহার হবে
+                $guardian = Guardian::withoutGlobalScopes()->firstOrCreate(
+                    ['institute_id' => $institute->id, 'phone' => $guardianData['phone']],
+                    array_merge($guardianData, ['institute_id' => $institute->id]),
+                );
+                $student->guardians()->attach($guardian->id, [
+                    'institute_id' => $institute->id,
+                    'relation' => $guardianData['relation'] ?? 'guardian',
+                    'is_primary' => true,
+                    'is_emergency_contact' => true,
+                    'receives_sms' => true,
+                ]);
+            }
+
+            [$status, $capacityWarning] = $this->resolveEnrollmentStatus($batch, (bool) ($options['force_over_capacity'] ?? false));
+            if ($capacityWarning) {
+                $warnings[] = $capacityWarning;
+            }
+
+            $enrollment = StudentEnrollment::create([
+                'institute_id' => $institute->id,
+                'student_id' => $student->id,
+                'batch_id' => $batch->id,
+                'academic_session_id' => $batch->academic_session_id,
+                'status' => $status,
+                'enrolled_on' => $options['enrolled_on'] ?? now()->toDateString(),
+                'monthly_fee_amount' => $options['monthly_fee_amount'] ?? null,
+                'discount_percent' => $options['discount_percent'] ?? 0,
+            ]);
+
+            return compact('student', 'enrollment', 'guardian', 'warnings');
+        });
+    }
+
+    /**
+     * আগে থেকে থাকা student-কে আরেক batch-এ ভর্তি (subject-wise batch)।
+     * একই batch-এ দুটি active/waitlisted enrollment হবে না (ERD 36)।
+     *
+     * @return array{enrollment: StudentEnrollment, warnings: list<string>}
+     */
+    public function enroll(Student $student, Batch $batch, array $options = []): array
+    {
+        if ($student->institute_id !== $batch->institute_id) {
+            throw new DomainException('শিক্ষার্থী ও batch ভিন্ন institute-এর।');
+        }
+
+        $exists = StudentEnrollment::withoutGlobalScopes()
+            ->where('student_id', $student->id)
+            ->where('batch_id', $batch->id)
+            ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Waitlisted])
+            ->exists();
+        if ($exists) {
+            throw new DomainException('এই শিক্ষার্থী ইতিমধ্যে এই batch-এ সক্রিয়/অপেক্ষমাণ আছে।');
+        }
+
+        [$status, $warning] = $this->resolveEnrollmentStatus($batch, (bool) ($options['force_over_capacity'] ?? false));
+
+        $enrollment = StudentEnrollment::create([
+            'institute_id' => $batch->institute_id,
+            'student_id' => $student->id,
+            'batch_id' => $batch->id,
+            'academic_session_id' => $batch->academic_session_id,
+            'status' => $status,
+            'enrolled_on' => $options['enrolled_on'] ?? now()->toDateString(),
+            'monthly_fee_amount' => $options['monthly_fee_amount'] ?? null,
+            'discount_percent' => $options['discount_percent'] ?? 0,
+        ]);
+
+        return ['enrollment' => $enrollment, 'warnings' => array_filter([$warning])];
+    }
+
+    /**
+     * Skip করা student deactivate (ERD D9/11.7): enrollment ও student
+     * deactivated হবে, কিন্তু পুরনো history (enrollment record) থেকে যাবে।
+     */
+    public function deactivate(Student $student, ?string $reason = null): Student
+    {
+        return DB::transaction(function () use ($student, $reason) {
+            $student->enrollments()
+                ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Waitlisted])
+                ->update([
+                    'status' => EnrollmentStatus::Deactivated,
+                    'left_on' => now()->toDateString(),
+                    'transfer_reason' => $reason,
+                ]);
+
+            $student->update([
+                'status' => StudentStatus::Deactivated,
+                'deactivated_at' => now(),
+                'deactivation_reason' => $reason,
+            ]);
+
+            return $student->refresh();
+        });
+    }
+
+    /** Reactivate: student আবার active; batch-এ ফেরত যেতে enroll() আলাদা করে ডাকতে হবে। */
+    public function reactivate(Student $student): Student
+    {
+        $student->update([
+            'status' => StudentStatus::Active,
+            'deactivated_at' => null,
+            'deactivation_reason' => null,
+        ]);
+
+        return $student->refresh();
+    }
+
+    /** জায়গা খালি হলে waitlist-এর প্রথমজনকে active করা। */
+    public function promoteFromWaitlist(Batch $batch): ?StudentEnrollment
+    {
+        if ($batch->isFull()) {
+            return null;
+        }
+
+        $next = $batch->waitlistedEnrollments()->first();
+        $next?->update(['status' => EnrollmentStatus::Active]);
+
+        return $next;
+    }
+
+    /** @return array{0: EnrollmentStatus, 1: ?string} */
+    private function resolveEnrollmentStatus(Batch $batch, bool $forceOverCapacity): array
+    {
+        if (! $batch->isFull()) {
+            return [EnrollmentStatus::Active, null];
+        }
+
+        $warning = "Batch \"{$batch->name}\" পূর্ণ ({$batch->activeStudentCount()}/{$batch->capacity})।";
+
+        if ($forceOverCapacity && $batch->allow_over_capacity) {
+            return [EnrollmentStatus::Active, $warning.' Capacity-র বেশি ভর্তি করা হলো (soft limit)।'];
+        }
+
+        if ($batch->waitlist_enabled) {
+            return [EnrollmentStatus::Waitlisted, $warning.' শিক্ষার্থী waitlist-এ রাখা হলো।'];
+        }
+
+        if ($batch->allow_over_capacity) {
+            return [EnrollmentStatus::Active, $warning.' Capacity-র বেশি ভর্তি করা হলো (soft limit)।'];
+        }
+
+        throw new DomainException($warning.' এই batch-এ over-capacity বা waitlist কোনোটাই চালু নেই।');
+    }
+
+    /** যেমন STU-2026-0001 — institute অনুযায়ী ক্রমিক, মুছে ফেলা code-ও আবার ব্যবহার হবে না */
+    private function generateStudentCode(Institute $institute, string $prefix): string
+    {
+        $year = now()->year;
+        $sequence = Student::withoutGlobalScopes()->withTrashed()
+            ->where('institute_id', $institute->id)->count() + 1;
+
+        do {
+            $code = sprintf('%s-%d-%04d', strtoupper($prefix), $year, $sequence++);
+        } while (Student::withoutGlobalScopes()->withTrashed()
+            ->where('institute_id', $institute->id)
+            ->where('student_code', $code)->exists());
+
+        return $code;
+    }
+}

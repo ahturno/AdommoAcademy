@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Filament\Resources\FeeInvoiceResource\Pages;
+
+use App\Filament\Resources\FeeInvoiceResource;
+use App\Modules\Academic\Models\Batch;
+use App\Modules\Fee\Services\FeeService;
+use App\Modules\Platform\Models\Institute;
+use Filament\Actions\Action;
+use Filament\Actions\CreateAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ListRecords;
+
+class ListFeeInvoices extends ListRecords
+{
+    protected static string $resource = FeeInvoiceResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('generateMonthly')
+                ->label('মাসিক ফি বিল তৈরি করুন')
+                ->icon('heroicon-o-calendar-days')
+                ->color('success')
+                ->schema([
+                    Select::make('institute_id')->label('প্রতিষ্ঠান')->required()
+                        ->options(fn () => Institute::query()->pluck('name', 'id')),
+                    TextInput::make('billing_month')->label('মাস (YYYY-MM)')->required()
+                        ->default(now()->format('Y-m'))->placeholder('2027-01'),
+                    Select::make('batch_id')->label('ব্যাচ (খালি রাখলে সব ব্যাচ)')
+                        ->options(fn () => Batch::withoutGlobalScopes()->pluck('name', 'id')),
+                    TextInput::make('due_day')->label('পরিশোধের শেষ দিন (তারিখ)')->numeric()->default(10)->minValue(1)->maxValue(28),
+                ])
+                ->action(function (array $data) {
+                    try {
+                        $institute = Institute::findOrFail($data['institute_id']);
+                        $batch = ! empty($data['batch_id']) ? Batch::withoutGlobalScopes()->find($data['batch_id']) : null;
+                        $result = app(FeeService::class)->generateMonthlyInvoices(
+                            $institute, $data['billing_month'], $batch, (int) ($data['due_day'] ?? 10),
+                        );
+                        Notification::make()
+                            ->title("{$data['billing_month']} মাসের বিল: নতুন {$result['created']}টি, বাদ {$result['skipped']}টি")
+                            ->body($result['warnings'] ? implode("\n", array_slice($result['warnings'], 0, 5)) : 'যাদের বিল আগেই ছিল তাদের duplicate হয়নি।')
+                            ->success()->send();
+                    } catch (\DomainException $e) {
+                        Notification::make()->title($e->getMessage())->danger()->send();
+                    }
+                }),
+            CreateAction::make()->label('নতুন বিল'),
+        ];
+    }
+}
