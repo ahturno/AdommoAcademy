@@ -23,8 +23,11 @@ services:
         value: stderr
       - key: DB_CONNECTION
         value: sqlite
+      # NEVER cookie: Filament/Livewire session data in a cookie grows past
+      # Apache's 8KB header limit -> 400 Bad Request on every page.
+      # Database driver keeps only a small session-id cookie in the browser.
       - key: SESSION_DRIVER
-        value: cookie
+        value: database
       - key: SESSION_SECURE_COOKIE
         value: "true"
       - key: CACHE_STORE

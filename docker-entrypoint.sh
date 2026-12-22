@@ -21,6 +21,23 @@ if ! php -r 'exit((isset($_SERVER["APP_KEY"]) && preg_match("/^base64:(.+)$/", $
     echo "APP_KEY missing/invalid format - generated a valid one for this boot."
 fi
 
+# Session driver guard: "cookie" stores the whole Filament/Livewire session
+# in the browser cookie; it grows past Apache's header limit and every page
+# returns 400 Bad Request (phone included). Force database sessions even if
+# an old SESSION_DRIVER=cookie still exists in the hosting dashboard.
+# The sessions table already exists (default Laravel migration).
+if [ "${SESSION_DRIVER:-}" = "cookie" ]; then
+    SESSION_DRIVER=database
+    export SESSION_DRIVER
+    echo "SESSION_DRIVER=cookie is unsafe here - forced to database."
+fi
+
+# Let browsers that already carry an oversized cookie reach Laravel once,
+# so the new small session-id cookie can replace it (no manual clearing).
+if ! grep -q '^LimitRequestFieldSize' /etc/apache2/apache2.conf; then
+    printf 'LimitRequestFieldSize 65536\nLimitRequestLine 65536\nLimitRequestFields 200\n' >> /etc/apache2/apache2.conf
+fi
+
 mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache database
 if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then touch database/database.sqlite; fi
 php artisan migrate --force
