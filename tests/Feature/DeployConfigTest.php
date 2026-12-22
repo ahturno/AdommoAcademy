@@ -53,3 +53,16 @@ test('dashboard widgets are lazy-loaded', function () {
 test('health endpoint proves the database answers', function () {
     $this->get('/health')->assertOk()->assertJson(['status' => 'ok', 'db' => 'ok']);
 });
+
+test('notifications data column is json so the Filament bell query works on Postgres', function () {
+    // Regression: data was text; Filament queries "data"->>'format', which
+    // PostgreSQL rejects (text ->> unknown) -> 500 on every admin page
+    // after login, while SQLite tests stayed green.
+    $create = file_get_contents(database_path('migrations/2026_12_23_000020_create_notifications_table.php'));
+    expect($create)->toContain("json('data')")
+        ->and($create)->not->toContain("text('data')");
+
+    $fix = database_path('migrations/2026_12_23_000021_fix_notifications_data_jsonb.php');
+    expect(file_exists($fix))->toBeTrue()
+        ->and(file_get_contents($fix))->toContain('TYPE jsonb');
+});

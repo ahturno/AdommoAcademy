@@ -17,7 +17,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->string('type');
             $table->morphs('notifiable');
-            $table->text('data');
+            $table->json('data'); // Filament queries data->>'format'; text breaks on Postgres (500 on every admin page)
             $table->timestamp('read_at')->nullable();
             $table->timestamps();
         });
