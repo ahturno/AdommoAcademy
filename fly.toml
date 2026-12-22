@@ -1,0 +1,49 @@
+# ADOMMO ERP — Fly.io fallback (Free plan: $5/month usage with a card).
+# Singapore (sin) is closest to Bangladesh + Supabase Seoul.
+# shared-cpu-1x / 512MB in sin ≈ $4.69/month list, inside the $5 credit;
+# egress in Asia Pacific is $0.04/GB. Going over $5 bills the whole month,
+# so keep exactly ONE machine and watch usage.
+# Secrets (fly secrets set): DB_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD, APP_KEY.
+app = "adommo-erp"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  APP_NAME = "ADOMMO ERP"
+  APP_ENV = "production"
+  APP_DEBUG = "false"
+  APP_URL = "https://adommo-erp.fly.dev"
+  LOG_CHANNEL = "stderr"
+  DB_CONNECTION = "pgsql"
+  DB_HOST = "aws-1-ap-northeast-2.pooler.supabase.com"
+  DB_PORT = "5432"
+  DB_DATABASE = "postgres"
+  DB_USERNAME = "postgres.xzlqxpttrotujedecgvi"
+  DB_SSLMODE = "require"
+  SESSION_DRIVER = "database"
+  SESSION_SECURE_COOKIE = "true"
+  CACHE_STORE = "file"
+  QUEUE_CONNECTION = "sync"
+  SEED_DEMO = "true"
+  SMS_DRIVER = "log"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "60s"
+    interval = "30s"
+    method = "GET"
+    timeout = "10s"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

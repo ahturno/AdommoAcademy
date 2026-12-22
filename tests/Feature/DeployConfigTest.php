@@ -66,3 +66,30 @@ test('notifications data column is json so the Filament bell query works on Post
     expect(file_exists($fix))->toBeTrue()
         ->and(file_get_contents($fix))->toContain('TYPE jsonb');
 });
+
+// Render free sleeps after 15 min and 502s on wake/deploy. Prepared
+// always-on free alternatives: Northflank Sandbox (primary) and
+// Fly.io Free plan (fallback). Both keep Supabase Postgres and
+// database sessions; secrets must never be committed in these files.
+test('northflank and fly configs keep pgsql, database sessions and no secrets', function () {
+    $northflank = json_decode(file_get_contents(base_path('deploy/northflank-service.json')), true);
+    $fly = file_get_contents(base_path('fly.toml'));
+
+    expect($northflank['runtimeEnvironment'])
+        ->toMatchArray([
+            'PORT' => '8080',
+            'DB_CONNECTION' => 'pgsql',
+            'DB_DATABASE' => 'postgres',
+            'DB_SSLMODE' => 'require',
+            'SESSION_DRIVER' => 'database',
+        ])
+        ->not->toHaveKeys(['DB_PASSWORD', 'ADMIN_PASSWORD', 'APP_KEY'])
+        ->and($northflank['ports'][0]['internalPort'])->toBe(8080)
+        ->and($fly)
+        ->toContain('DB_CONNECTION = "pgsql"')
+        ->toContain('SESSION_DRIVER = "database"')
+        ->toContain('auto_stop_machines = "off"')
+        ->toContain('min_machines_running = 1')
+        ->not->toContain('DB_PASSWORD =')
+        ->not->toContain('ADMIN_PASSWORD =');
+});

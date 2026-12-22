@@ -19,5 +19,6 @@ RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader -
  && chown -R www-data:www-data storage bootstrap/cache database
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+EXPOSE 8080
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["apache2-foreground"]

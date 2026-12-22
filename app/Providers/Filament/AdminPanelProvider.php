@@ -38,7 +38,10 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->brandName('ADOMMO ERP')
+            ->brandName('ADOMMO Academy')
+            ->brandLogo(asset('images/adommo-academy-logo.png'))
+            ->brandLogoHeight('2.5rem')
+            ->favicon(asset('images/adommo-academy-logo.png'))
             ->login()
             // Topbar user menu: Profile (built-in page) + Change Password + Logout (built-in).
             ->profile()

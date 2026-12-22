@@ -73,6 +73,12 @@ class FeePaymentResource extends Resource
             ])
             ->defaultSort('paid_on', 'desc')
             ->recordActions([
+                Action::make('downloadReceipt')
+                    ->label('Download Receipt')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('success')
+                    ->url(fn (FeePayment $record) => route('documents.fee-receipt', $record->id))
+                    ->openUrlInNewTab(),
                 Action::make('cancelPayment')
                     ->label('Cancel')
                     ->icon('heroicon-o-x-circle')

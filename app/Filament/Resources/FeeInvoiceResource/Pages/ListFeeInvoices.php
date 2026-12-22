@@ -20,6 +20,12 @@ class ListFeeInvoices extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('downloadDueList')
+                ->label('Download Due List (PDF)')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('warning')
+                ->url(fn () => route('documents.due-list'))
+                ->openUrlInNewTab(),
             Action::make('generateMonthly')
                 ->label('Generate Monthly Fee Bills')
                 ->icon('heroicon-o-calendar-days')
