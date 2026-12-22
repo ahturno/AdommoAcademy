@@ -11,12 +11,22 @@ services:
         value: production
       - key: APP_DEBUG
         value: "false"
+      - key: APP_URL
+        value: https://adommo-erp.onrender.com
+      # generateValue নয়: Render random string Laravel APP_KEY format
+      # (base64: + 32 byte) নয়, তাতে প্রতিটা request 500 হয়।
+      # sync:false = dashboard-এ বসাতে হবে; খালি থাকলেও entrypoint
+      # boot-এ সঠিক format-এ key বানিয়ে নেয়, app উঠবে।
       - key: APP_KEY
-        generateValue: true
+        sync: false
+      - key: LOG_CHANNEL
+        value: stderr
       - key: DB_CONNECTION
         value: sqlite
       - key: SESSION_DRIVER
         value: cookie
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
       - key: CACHE_STORE
         value: file
       - key: QUEUE_CONNECTION
