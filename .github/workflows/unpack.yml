@@ -1,0 +1,29 @@
+name: unpack
+on:
+  push:
+    paths: ['.github/workflows/unpack.yml']
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack v12
+        run: |
+          set -e
+          rm -rf /tmp/new && mkdir -p /tmp/new
+          unzip -q adommo-erp-source-v12.zip -d /tmp/new
+          if [ ! -f /tmp/new/package.json ]; then
+            inner=$(find /tmp/new -maxdepth 2 -name package.json | head -1 | xargs -r dirname)
+            if [ -n "$inner" ] && [ "$inner" != "/tmp/new" ]; then mv "$inner" /tmp/newroot && rm -rf /tmp/new && mv /tmp/newroot /tmp/new; fi
+          fi
+          test -f /tmp/new/package.json
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a /tmp/new/. .
+          rm -rf .github adommo-erp-source-v12.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update to v12" || echo "nothing to commit"
+          git push
