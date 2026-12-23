@@ -15,7 +15,7 @@ class HomeworkTask extends Model
 
     public const STATUSES = ['assigned' => 'Assigned', 'completed' => 'Completed', 'cancelled' => 'Cancelled'];
 
-    protected $fillable = ['institute_id', 'batch_id', 'subject_id', 'title', 'description', 'type', 'assigned_on', 'due_on', 'status'];
+    protected $fillable = ['institute_id', 'batch_id', 'subject_id', 'title', 'description', 'type', 'assigned_on', 'due_on', 'status', 'attachment_path'];
 
     protected $attributes = ['type' => 'homework', 'status' => 'assigned'];
 

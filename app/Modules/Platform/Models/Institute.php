@@ -21,7 +21,7 @@ class Institute extends Model
     protected $fillable = [
         'name', 'slug', 'legal_name', 'email', 'phone', 'address', 'logo_path',
         'primary_color', 'secondary_color', 'language', 'currency_code',
-        'timezone', 'date_format', 'status', 'trial_ends_at', 'onboarded_at',
+        'timezone', 'date_format', 'website','eiin','established_year','principal_name','motto', 'status', 'trial_ends_at', 'onboarded_at',
     ];
 
     /** uuid column-এই শুধু uuid বসবে, id auto-increment-ই থাকবে (ERD D3) */

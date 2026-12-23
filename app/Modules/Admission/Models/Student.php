@@ -21,7 +21,7 @@ class Student extends Model
 {
     use BelongsToInstitute, HasFactory, SoftDeletes;
 
-    protected $fillable = ['institute_id', 'user_id', 'branch_id', 'student_code', 'name_en', 'name_bn', 'gender', 'date_of_birth', 'religion', 'blood_group', 'phone', 'whatsapp_phone', 'email', 'present_address', 'permanent_address', 'previous_school', 'photo_path', 'admission_date', 'admission_type', 'referred_by', 'status', 'deactivated_at', 'deactivation_reason'];
+    protected $fillable = ['institute_id', 'user_id', 'branch_id', 'student_code', 'name_en', 'name_bn', 'gender', 'date_of_birth', 'religion', 'blood_group', 'phone', 'whatsapp_phone', 'email', 'present_address', 'permanent_address', 'previous_school', 'photo_path', 'admission_date', 'admission_type', 'referred_by', 'father_name','mother_name','nationality','birth_certificate_no','nid_number','status', 'deactivated_at', 'deactivation_reason'];
 
     protected function casts(): array
     {

@@ -26,6 +26,13 @@ class PaymentReportsPage extends BaseFormPage {
         ]);
     }
     public function submit(): void { $this->resultText = 'Payment Reports updated.'; }
+    public function downloadLinks(): array {
+        $params = array_filter(['month' => $this->data['month'] ?? now()->format('Y-m'), 'student_id' => $this->data['student_id'] ?? null]);
+        return [
+            'Download Payment Report (PDF)' => route('documents.payment-report-pdf', $params),
+            'Download Payment Report (Excel)' => route('documents.payment-report-excel', $params),
+        ];
+    }
     private function student(): ?Student {
         $id = $this->data['student_id'] ?? null;
         return $id ? Student::withoutGlobalScopes()->find($id) : null;

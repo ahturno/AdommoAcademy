@@ -12,7 +12,9 @@ use App\Modules\Admission\Services\AdmissionService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Database\Eloquent\Builder;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
@@ -49,9 +51,18 @@ class StudentResource extends Resource
                 ->helperText('Created automatically by AdmissionService during regular admission.'),
             TextInput::make('name_en')->label('Name (English)')->required()->maxLength(150),
             TextInput::make('name_bn')->label('Name (Bengali)')->maxLength(150),
+            TextInput::make('father_name')->label('Father Name')->maxLength(150),
+            TextInput::make('mother_name')->label('Mother Name')->maxLength(150),
             Select::make('gender')->label('Gender')->options(Gender::options()),
             DatePicker::make('date_of_birth')->label('Date of Birth'),
+            Select::make('religion')->label('Religion')->options([
+                'Islam' => 'Islam', 'Hinduism' => 'Hinduism', 'Buddhism' => 'Buddhism',
+                'Christianity' => 'Christianity', 'Other' => 'Other',
+            ]),
             Select::make('blood_group')->label('Blood Group')->options(BloodGroup::options()),
+            TextInput::make('nationality')->label('Nationality')->maxLength(80),
+            TextInput::make('birth_certificate_no')->label('Birth Certificate No')->maxLength(40),
+            TextInput::make('nid_number')->label('NID Number')->maxLength(30),
             TextInput::make('phone')->label('Phone')->tel()->maxLength(30),
             TextInput::make('whatsapp_phone')->label('WhatsApp Number')->tel()->maxLength(30),
             TextInput::make('email')->label('Email')->email()->maxLength(150),
@@ -72,7 +83,10 @@ class StudentResource extends Resource
                 TextColumn::make('name_en')->label('Name')->searchable()->sortable(),
                 TextColumn::make('name_bn')->label('Bengali Name')->searchable(),
                 TextColumn::make('phone')->label('Phone')->searchable(),
+                TextColumn::make('gender')->label('Gender')->formatStateUsing(fn ($state) => $state?->label())->toggleable(),
                 TextColumn::make('branch.name')->label('Branch'),
+                TextColumn::make('admission_date')->label('Admission Date')->date()->sortable()->toggleable(),
+                TextColumn::make('admission_type')->label('Admission Type')->formatStateUsing(fn ($state) => $state?->label())->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')->label('Status')->badge()
                     ->color(fn ($state) => $state === StudentStatus::Active ? 'success' : 'warning')
                     ->formatStateUsing(fn ($state) => $state?->label()),
@@ -80,6 +94,30 @@ class StudentResource extends Resource
             ->filters([
                 SelectFilter::make('status')->label('Status')->options(StudentStatus::options()),
                 SelectFilter::make('branch_id')->label('Branch')->relationship('branch', 'name'),
+                SelectFilter::make('gender')->label('Gender')->options(Gender::options()),
+                SelectFilter::make('admission_type')->label('Admission Type')->options(AdmissionType::options()),
+                Filter::make('admission_date')
+                    ->label('Admission Date')
+                    ->schema([
+                        DatePicker::make('admission_from')->label('From'),
+                        DatePicker::make('admission_until')->label('Until'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when($data['admission_from'] ?? null, fn (Builder $q, $date) => $q->whereDate('admission_date', '>=', $date))
+                            ->when($data['admission_until'] ?? null, fn (Builder $q, $date) => $q->whereDate('admission_date', '<=', $date));
+                    })
+                    ->indicateUsing(function (array $data): array {
+                        $indicators = [];
+                        if ($data['admission_from'] ?? null) {
+                            $indicators[] = 'Admitted from '.\Illuminate\Support\Carbon::parse($data['admission_from'])->format('d M Y');
+                        }
+                        if ($data['admission_until'] ?? null) {
+                            $indicators[] = 'Admitted until '.\Illuminate\Support\Carbon::parse($data['admission_until'])->format('d M Y');
+                        }
+
+                        return $indicators;
+                    }),
             ])
             ->recordActions([
                 ViewAction::make()->label('View'),

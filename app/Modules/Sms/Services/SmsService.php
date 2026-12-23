@@ -186,6 +186,29 @@ class SmsService
         return $length <= $single ? 1 : (int) ceil($length / $multi);
     }
 
+    /**
+     * Cost estimate for the compose screen — same segment maths as the
+     * actual credit charge, so the estimate matches what will be deducted.
+     *
+     * @return array{characters: int, unicode: bool, chars_per_part: int,
+     *               parts_per_recipient: int, recipients: int, total_credits: int}
+     */
+    public static function estimateCredits(string $body, int $recipients = 1): array
+    {
+        $unicode = (bool) preg_match('/[^\x00-\x7F]/u', $body);
+        $parts = trim($body) === '' ? 0 : self::segmentCount($body);
+        $recipients = max(0, $recipients);
+
+        return [
+            'characters' => mb_strlen($body),
+            'unicode' => $unicode,
+            'chars_per_part' => $unicode ? 70 : 160,
+            'parts_per_recipient' => $parts,
+            'recipients' => $recipients,
+            'total_credits' => $parts * $recipients,
+        ];
+    }
+
     public static function renderBody(string $body, array $placeholders): string
     {
         foreach ($placeholders as $key => $value) {

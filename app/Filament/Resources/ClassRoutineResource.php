@@ -14,6 +14,7 @@ use Filament\Forms\Components\TimePicker;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class ClassRoutineResource extends Resource
@@ -60,6 +61,11 @@ class ClassRoutineResource extends Resource
                 TextColumn::make('end_time')->label('End'),
                 TextColumn::make('room')->label('Room'),
             ])
+            ->filters([
+                SelectFilter::make('batch_id')->label('Batch')->relationship('batch', 'name')->searchable(),
+                SelectFilter::make('day_of_week')->label('Day')->options(ClassRoutine::DAYS),
+            ])
+            ->defaultSort('start_time')
             ->recordActions([
                 EditAction::make()->label('Edit'),
             ]);

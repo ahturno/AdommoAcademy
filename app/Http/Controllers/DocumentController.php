@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\FeeInvoiceStatus;
 use App\Modules\Fee\Models\FeeInvoice;
 use App\Modules\Fee\Models\FeePayment;
+use App\Modules\Finance\Models\FinanceRecord;
+use App\Modules\Hr\Models\AdvanceSalary;
+use App\Modules\Hr\Models\SalaryPayment;
 use App\Modules\Platform\Models\Institute;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -79,5 +82,93 @@ class DocumentController extends Controller
             'invoices' => $invoices,
             'totalDue' => (float) $invoices->sum('due_amount'),
         ])->setPaper('a4', 'landscape')->download('due-list-'.now()->format('Y-m-d').'.pdf');
+    }
+
+    private function period(Request $request): array
+    {
+        $from = $request->query('from') ?: now()->startOfMonth()->toDateString();
+        $to = $request->query('to') ?: now()->toDateString();
+        if ($request->query('month')) {
+            $from = $request->query('month').'-01';
+            $to = date('Y-m-t', strtotime($from));
+        }
+        return [$from, $to];
+    }
+
+    public function accountantReport(Request $request): Response
+    {
+        $institute = $this->institute($request);
+        [$from, $to] = $this->period($request);
+        $scope = fn ($q) => $q->withoutGlobalScopes()->where('institute_id', $institute->id);
+        $payments = $scope(FeePayment::query())->with(['student' => fn ($q) => $q->withoutGlobalScopes()])
+            ->where('status', 'completed')->whereBetween('paid_on', [$from, $to.' 23:59:59'])->orderBy('paid_on')->get();
+        $incomes = $scope(FinanceRecord::query())->with(['category' => fn ($q) => $q->withoutGlobalScopes()])
+            ->where('type', 'income')->whereBetween('record_date', [$from, $to.' 23:59:59'])->orderBy('record_date')->get();
+        $expenses = $scope(FinanceRecord::query())->with(['category' => fn ($q) => $q->withoutGlobalScopes()])
+            ->where('type', 'expense')->whereBetween('record_date', [$from, $to.' 23:59:59'])->orderBy('record_date')->get();
+        $salaries = $scope(SalaryPayment::query())->whereBetween('paid_on', [$from, $to.' 23:59:59'])->orderBy('paid_on')->get();
+        $due = (float) $scope(FeeInvoice::query())->where('status', '!=', FeeInvoiceStatus::Cancelled->value)->sum('due_amount');
+        $advance = (float) $scope(AdvanceSalary::query())->where('status', 'paid')->sum('amount');
+        $fee = (float) $payments->sum('amount'); $inc = (float) $incomes->sum('amount');
+        $exp = (float) $expenses->sum('amount'); $sal = (float) $salaries->sum('amount');
+        return Pdf::loadView('documents.accountant-report', [
+            'institute' => $institute, 'from' => $from, 'to' => $to,
+            'payments' => $payments, 'incomes' => $incomes, 'expenses' => $expenses, 'salaries' => $salaries,
+            'summary' => ['Fee Collected' => $fee, 'Other Income' => $inc, 'Total In' => $fee + $inc,
+                'Expense' => $exp, 'Salary Paid' => $sal, 'Advance Salary Paid' => $advance,
+                'Net (In - Expense - Salary)' => $fee + $inc - $exp - $sal, 'Total Fee Due' => $due],
+        ])->setPaper('a4')->download('accountant-report-'.$from.'-to-'.$to.'.pdf');
+    }
+
+    private function paymentRows(Request $request, Institute $institute): array
+    {
+        [$from, $to] = $this->period($request);
+        $payments = FeePayment::withoutGlobalScopes()
+            ->with(['student' => fn ($q) => $q->withoutGlobalScopes()])
+            ->where('institute_id', $institute->id)
+            ->when($request->query('student_id'), fn ($q, $id) => $q->where('student_id', $id))
+            ->whereBetween('paid_on', [$from, $to.' 23:59:59'])->orderBy('paid_on')->get();
+        $due = (float) FeeInvoice::withoutGlobalScopes()->where('institute_id', $institute->id)
+            ->when($request->query('student_id'), fn ($q, $id) => $q->where('student_id', $id))
+            ->where('status', '!=', FeeInvoiceStatus::Cancelled->value)->sum('due_amount');
+        return [$from, $to, $payments, $due];
+    }
+
+    public function paymentReportPdf(Request $request): Response
+    {
+        $institute = $this->institute($request);
+        [$from, $to, $payments, $due] = $this->paymentRows($request, $institute);
+        return Pdf::loadView('documents.payment-report', [
+            'institute' => $institute, 'from' => $from, 'to' => $to, 'payments' => $payments,
+            'studentName' => $payments->first()?->student?->name_en,
+            'total' => (float) $payments->where('status.value', 'completed')->sum('amount') ?: (float) $payments->sum('amount'),
+            'totalDue' => $due,
+        ])->setPaper('a4', 'landscape')->download('payment-report-'.$from.'-to-'.$to.'.pdf');
+    }
+
+    public function paymentReportExcel(Request $request): Response
+    {
+        $institute = $this->institute($request);
+        [$from, $to, $payments, $due] = $this->paymentRows($request, $institute);
+        $esc = fn ($v) => htmlspecialchars((string) $v, ENT_XML1);
+        $rows = '';
+        foreach ($payments as $p) {
+            $cells = [$p->paid_on, $p->receipt_number, $p->student?->name_en, $p->student?->student_code,
+                $p->method?->label() ?? $p->method, $p->status?->label() ?? $p->status, number_format((float) $p->amount, 2, '.', '')];
+            $rows .= '<Row>'.implode('', array_map(fn ($c) => '<Cell><Data ss:Type="'.(is_numeric($c) ? 'Number' : 'String').'">'.$esc($c).'</Data></Cell>', $cells)).'</Row>';
+        }
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
+            .'<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+            .'<Worksheet ss:Name="Payment Report"><Table>'
+            .'<Row>'.implode('', array_map(fn ($h) => '<Cell><Data ss:Type="String">'.$esc($h).'</Data></Cell>',
+                ['Date', 'Receipt', 'Student', 'Code', 'Method', 'Status', 'Amount (Tk)'])).'</Row>'
+            .$rows
+            .'<Row><Cell><Data ss:Type="String">Total Due</Data></Cell><Cell/><Cell/><Cell/><Cell/><Cell/>'
+            .'<Cell><Data ss:Type="Number">'.number_format($due, 2, '.', '').'</Data></Cell></Row>'
+            .'</Table></Worksheet></Workbook>';
+        return response($xml, 200, [
+            'Content-Type' => 'application/vnd.ms-excel',
+            'Content-Disposition' => 'attachment; filename="payment-report-'.$from.'-to-'.$to.'.xls"',
+        ]);
     }
 }

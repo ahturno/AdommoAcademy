@@ -26,4 +26,7 @@ Route::middleware('auth')->prefix('documents')->name('documents.')->group(functi
     Route::get('/admission-form', [DocumentController::class, 'admissionForm'])->name('admission-form');
     Route::get('/fee-receipt/{payment}', [DocumentController::class, 'feeReceipt'])->name('fee-receipt');
     Route::get('/due-list', [DocumentController::class, 'dueList'])->name('due-list');
+    Route::get('/accountant-report', [DocumentController::class, 'accountantReport'])->name('accountant-report');
+    Route::get('/payment-report/pdf', [DocumentController::class, 'paymentReportPdf'])->name('payment-report-pdf');
+    Route::get('/payment-report/excel', [DocumentController::class, 'paymentReportExcel'])->name('payment-report-excel');
 });

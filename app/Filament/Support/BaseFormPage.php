@@ -21,6 +21,8 @@ abstract class BaseFormPage extends Page implements HasForms
 
     public function mount(): void { $this->form->fill($this->defaults()); }
     protected function defaults(): array { return []; }
+    /** @return array<string,string> label => url */
+    public function downloadLinks(): array { return []; }
     abstract public function submit(): void;
 
     protected function instituteId(): ?int

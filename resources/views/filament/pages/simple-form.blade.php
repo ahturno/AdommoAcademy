@@ -1,4 +1,11 @@
 <x-filament-panels::page>
+    @if($this->downloadLinks())
+        <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem;">
+            @foreach($this->downloadLinks() as $label => $url)
+                <x-filament::button tag="a" href="{{ $url }}" icon="heroicon-o-arrow-down-tray">{{ $label }}</x-filament::button>
+            @endforeach
+        </div>
+    @endif
     <form wire:submit="submit" class="space-y-6">
         {{ $this->form }}
         <x-filament::button type="submit">{{ $this->submitLabel }}</x-filament::button>

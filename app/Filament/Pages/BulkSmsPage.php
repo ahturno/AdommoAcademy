@@ -63,13 +63,13 @@ class BulkSmsPage extends Page implements HasForms
                     }),
                 Select::make('audience_type')->label('Send To')->required()->live()
                     ->options(['all' => 'Guardians of all active students', 'batch' => 'Guardians of a batch', 'class' => 'Guardians of all batches in a class']),
-                Select::make('batch_id')->label('Batch')->searchable()
+                Select::make('batch_id')->label('Batch')->searchable()->live()
                     ->visible(fn (Get $get) => $get('audience_type') === 'batch')
                     ->required(fn (Get $get) => $get('audience_type') === 'batch')
                     ->options(fn (Get $get) => Batch::withoutGlobalScopes()
                         ->when(TenantContext::resolveId(), fn ($q, $id) => $q->where('institute_id', $id))
                         ->pluck('name', 'id')),
-                Select::make('academic_class_id')->label('Class')->searchable()
+                Select::make('academic_class_id')->label('Class')->searchable()->live()
                     ->visible(fn (Get $get) => $get('audience_type') === 'class')
                     ->required(fn (Get $get) => $get('audience_type') === 'class')
                     ->options(fn (Get $get) => AcademicClass::withoutGlobalScopes()
@@ -81,30 +81,92 @@ class BulkSmsPage extends Page implements HasForms
                         ->when(TenantContext::resolveId(), fn ($q, $id) => $q->where('institute_id', $id))
                         ->where('is_active', true)->pluck('name', 'id'))
                     ->afterStateUpdated(function ($state, Set $set) {
-                        if ($state && $template = SmsTemplate::withoutGlobalScopes()->find($state)) {
+                        $template = $state ? SmsTemplate::withoutGlobalScopes()
+                            ->where('institute_id', TenantContext::resolveId() ?? 0)
+                            ->find($state) : null;
+                        if ($template) {
                             $set('body', $template->body);
                         }
                     }),
-                Textarea::make('body')->label('SMS Text')->required()->rows(4)
-                    ->helperText('Placeholders: {{student_name}}, {{guardian_name}}, {{batch_name}}, {{institute_name}}. A Bengali SMS uses 1 credit per 70 characters, charged separately for each recipient.'),
+                Textarea::make('body')->label('SMS Text')->required()->rows(4)->live()
+                    ->helperText('Placeholders: {{student_name}}, {{guardian_name}}, {{batch_name}}, {{institute_name}}. A Bengali SMS uses 1 credit per 70 characters (160 for English), charged separately for each recipient.'),
+                Placeholder::make('sms_estimate')->label('Characters & Estimated Cost')
+                    ->content(fn (Get $get) => $this->estimateText($get)),
             ]);
+    }
+
+    /** Live character / parts / recipients / total-credits estimate. */
+    private function estimateText(Get $get): string
+    {
+        $body = (string) ($get('body') ?? '');
+        $recipients = $this->recipientCount(
+            (string) ($get('audience_type') ?? 'batch'),
+            $get('batch_id') ? (int) $get('batch_id') : null,
+            $get('academic_class_id') ? (int) $get('academic_class_id') : null,
+        );
+        $estimate = SmsService::estimateCredits($body, $recipients ?? 0);
+        $encoding = $estimate['unicode'] ? 'Bengali/Unicode' : 'English';
+        $multiPartNote = $estimate['parts_per_recipient'] > 1
+            ? ' (multi-part SMS: '.($estimate['unicode'] ? 67 : 153).' characters per extra part)'
+            : '';
+
+        if ($recipients === null) {
+            return "{$estimate['characters']} characters ({$encoding}, {$estimate['chars_per_part']} per part) — "
+                ."{$estimate['parts_per_recipient']} part(s) per recipient{$multiPartNote}. "
+                .'Select the audience above to see the recipient count and total cost.';
+        }
+
+        return "{$estimate['characters']} characters ({$encoding}, {$estimate['chars_per_part']} per part) — "
+            ."{$estimate['parts_per_recipient']} part(s) per recipient{$multiPartNote} × "
+            ."{$estimate['recipients']} recipient(s) = {$estimate['total_credits']} credits total. "
+            .'Placeholder text ({{student_name}} etc.) is replaced per recipient, so the final charge can differ slightly.';
+    }
+
+    /** Estimated guardian recipients for the chosen audience; null if not chosen yet. */
+    private function recipientCount(string $audienceType, ?int $batchId, ?int $classId): ?int
+    {
+        $instituteId = TenantContext::resolveId();
+        if (! $instituteId) {
+            return null;
+        }
+        $institute = Institute::withoutGlobalScopes()->find($instituteId);
+        if (! $institute) {
+            return null;
+        }
+        $sms = app(SmsService::class);
+
+        return match ($audienceType) {
+            'all' => count($sms->guardianRecipientsForInstitute($institute)),
+            'class' => $classId
+                ? count($sms->guardianRecipientsForClass($institute,
+                    AcademicClass::withoutGlobalScopes()->where('institute_id', $instituteId)->find($classId)
+                        ?? new AcademicClass))
+                : null,
+            default => $batchId
+                ? count($sms->guardianRecipientsForBatch(
+                    Batch::withoutGlobalScopes()->where('institute_id', $instituteId)->find($batchId)
+                        ?? new Batch))
+                : null,
+        };
     }
 
     public function submit(): void
     {
         $data = $this->form->getState();
-        $institute = Institute::findOrFail(TenantContext::resolveId());
+        $institute = Institute::withoutGlobalScopes()->findOrFail(TenantContext::resolveId());
         $sms = app(SmsService::class);
 
         if ($data['audience_type'] === 'all') {
             $recipients = $sms->guardianRecipientsForInstitute($institute);
             $audienceFilter = ['scope' => 'all'];
         } elseif ($data['audience_type'] === 'class') {
-            $class = AcademicClass::withoutGlobalScopes()->findOrFail($data['academic_class_id']);
+            $class = AcademicClass::withoutGlobalScopes()
+                ->where('institute_id', $institute->id)->findOrFail($data['academic_class_id']);
             $recipients = $sms->guardianRecipientsForClass($institute, $class);
             $audienceFilter = ['academic_class_id' => $class->id];
         } else {
-            $batch = Batch::withoutGlobalScopes()->findOrFail($data['batch_id']);
+            $batch = Batch::withoutGlobalScopes()
+                ->where('institute_id', $institute->id)->findOrFail($data['batch_id']);
             $recipients = $sms->guardianRecipientsForBatch($batch);
             $audienceFilter = ['batch_id' => $batch->id];
         }

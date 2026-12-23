@@ -10,6 +10,10 @@ use DomainException;
 use Illuminate\Support\Facades\DB;
 /** Teacher salary: assignment rate থেকে মাসিক বেতন, ledger payment। */
 class SalaryService {
+ /** Net salary = base + bonus − deduction − advance (never below zero). */
+ public static function calculateNet(float $base,float $bonus=0,float $deduction=0,float $advance=0): float {
+  return max(0.0, round($base + $bonus - $deduction - $advance, 2));
+ }
  public function generateMonthly(Teacher $teacher,string $month,float $bonus=0,float $deduction=0,float $advance=0): SalaryRecord {
   if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$month)) throw new DomainException('Month must be in YYYY-MM format.');
   $base=0.0;
@@ -20,7 +24,7 @@ class SalaryService {
     SalaryPaymentType::PerClass=>0.0, // ক্লাস সংখ্যা routine module এলে যোগ হবে; এখন manual base
    };
   }
-  $net=max(0,$base+$bonus-$deduction-$advance);
+  $net=self::calculateNet($base,$bonus,$deduction,$advance);
   return SalaryRecord::withoutGlobalScopes()->updateOrCreate(
    ['institute_id'=>$teacher->institute_id,'teacher_id'=>$teacher->id,'salary_month'=>$month],
    ['base_amount'=>$base,'bonus_amount'=>$bonus,'deduction_amount'=>$deduction,'advance_amount'=>$advance,

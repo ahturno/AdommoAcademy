@@ -66,6 +66,16 @@ class AdmissionService
                     ['institute_id' => $institute->id, 'phone' => $guardianData['phone']],
                     array_merge($guardianData, ['institute_id' => $institute->id]),
                 );
+                // Returning guardian: fill any still-blank profile fields
+                // (relation/occupation/whatsapp/email/nid/address) from this
+                // admission without overwriting data already on record.
+                $blankFills = collect($guardianData)
+                    ->only(['name', 'relation', 'whatsapp_phone', 'email', 'occupation', 'address', 'nid_number'])
+                    ->filter(fn ($value, $key) => $value !== null && $value !== '' && blank($guardian->{$key}))
+                    ->all();
+                if ($blankFills) {
+                    $guardian->update($blankFills);
+                }
                 $student->guardians()->attach($guardian->id, [
                     'institute_id' => $institute->id,
                     'relation' => $guardianData['relation'] ?? 'guardian',

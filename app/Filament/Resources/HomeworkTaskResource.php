@@ -6,6 +6,7 @@ use App\Filament\Resources\HomeworkTaskResource\Pages;
 use App\Modules\Academic\Models\HomeworkTask;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -43,6 +44,11 @@ class HomeworkTaskResource extends Resource
             DatePicker::make('assigned_on')->label('Assigned Date')->required()->default(now()),
             DatePicker::make('due_on')->label('Due Date'),
             Select::make('status')->label('Status')->options(HomeworkTask::STATUSES)->default('assigned')->required(),
+            FileUpload::make('attachment_path')->label('Attachment (PDF / Image)')
+                ->disk('public')->directory('homework-attachments')
+                ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+                ->maxSize(5120)
+                ->helperText('Optional worksheet or question file, max 5 MB.'),
         ]);
     }
 
@@ -57,6 +63,12 @@ class HomeworkTaskResource extends Resource
                 TextColumn::make('assigned_on')->label('Assigned')->date(),
                 TextColumn::make('due_on')->label('Due')->date()->sortable(),
                 TextColumn::make('status')->label('Status')->badge(),
+                TextColumn::make('attachment_path')->label('Attachment')
+                    ->formatStateUsing(fn ($state) => $state ? 'Download' : '—')
+                    ->url(fn (HomeworkTask $record) => $record->attachment_path
+                        ? \Illuminate\Support\Facades\Storage::disk('public')->url($record->attachment_path)
+                        : null)
+                    ->openUrlInNewTab(),
             ])
             ->recordActions([
                 EditAction::make()->label('Edit'),

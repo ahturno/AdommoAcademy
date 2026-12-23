@@ -14,7 +14,7 @@ class Guardian extends Model
 {
     use BelongsToInstitute, HasFactory, SoftDeletes;
 
-    protected $fillable = ['institute_id', 'user_id', 'name', 'relation', 'phone', 'whatsapp_phone', 'email', 'occupation', 'address'];
+    protected $fillable = ['institute_id', 'user_id', 'name', 'relation', 'phone', 'whatsapp_phone', 'email', 'occupation', 'address', 'nid_number'];
 
     protected function casts(): array
     {

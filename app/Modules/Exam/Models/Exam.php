@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 class Exam extends Model {
     use BelongsToInstitute, SoftDeletes;
-    protected $fillable = ['institute_id','exam_category_id','academic_session_id','academic_class_id','name','exam_type','format','starts_on','ends_on','status','result_published_at','instructions','created_by'];
+    protected $fillable = ['institute_id','exam_category_id','academic_session_id','academic_class_id','name','exam_type','format','starts_on','ends_on','status','result_published_at','instructions','venue','created_by'];
     protected function casts(): array { return ['starts_on'=>'date','ends_on'=>'date','result_published_at'=>'datetime','exam_type'=>\App\Enums\ExamType::class,'status'=>\App\Enums\ExamStatus::class]; }
 
     use HasUuids;

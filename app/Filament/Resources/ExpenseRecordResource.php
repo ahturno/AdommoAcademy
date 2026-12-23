@@ -4,15 +4,18 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ExpenseRecordResource\Pages;
 use App\Modules\Finance\Models\FinanceRecord;
+use App\Support\TenantContext;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -35,14 +38,25 @@ class ExpenseRecordResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Hidden::make('institute_id')->default(fn () => \App\Support\TenantContext::resolveId()),
+            Hidden::make('institute_id')->default(fn () => TenantContext::resolveId()),
             Hidden::make('type')->default('expense'),
-            Select::make('finance_category_id')->label('Category')->relationship('category', 'name', modifyQueryUsing: fn ($query) => $query->where('type', 'expense'))->required()->searchable()->preload(),
-            TextInput::make('amount')->label('Amount')->numeric()->required()->minValue(0),
+            // Only expense categories of this institute; inactive ones are hidden
+            // for new entries but kept selectable on the record that already uses one.
+            Select::make('finance_category_id')->label('Category')->required()->searchable()->preload()
+                ->relationship('category', 'name', modifyQueryUsing: fn ($query, ?FinanceRecord $record) => $query
+                    ->where('institute_id', TenantContext::resolveId() ?? 0)
+                    ->where('type', 'expense')
+                    ->where(fn ($q) => $q->where('status', 'active')
+                        ->when($record?->finance_category_id, fn ($q2, $id) => $q2->orWhere('id', $id)))
+                    ->orderBy('name')),
+            TextInput::make('amount')->label('Amount')->numeric()->required()
+                ->minValue(0.01)->prefix('BDT'),
             DatePicker::make('record_date')->label('Date')->required()->default(now()),
-            Select::make('method')->label('Method')->options(FinanceRecord::METHODS),
-            TextInput::make('paid_to_source')->label('Paid To')->maxLength(150),
-            Textarea::make('note')->label('Note'),
+            Select::make('method')->label('Method')->options(FinanceRecord::METHODS)
+                ->default('cash')->required(),
+            TextInput::make('paid_to_source')->label('Paid To')->maxLength(150)
+                ->placeholder('e.g. House rent, Electricity bill, Teacher salary'),
+            Textarea::make('note')->label('Note')->rows(2),
         ]);
     }
 
@@ -50,15 +64,32 @@ class ExpenseRecordResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('record_date')->label('Date')->date()->sortable(),
-                TextColumn::make('category.name')->label('Category')->searchable(),
-                TextColumn::make('paid_to_source')->label('Paid To')->searchable(),
-                TextColumn::make('method')->label('Method')->badge(),
-                TextColumn::make('amount')->label('Amount')->numeric()->sortable(),
+                TextColumn::make('record_date')->label('Date')->date('d/m/Y')->sortable(),
+                TextColumn::make('category.name')->label('Category')->searchable()->placeholder('—'),
+                TextColumn::make('paid_to_source')->label('Paid To')->searchable()->placeholder('—'),
+                TextColumn::make('method')->label('Method')->badge()
+                    ->formatStateUsing(fn ($state) => FinanceRecord::METHODS[$state] ?? $state),
+                TextColumn::make('amount')->label('Amount')->money('BDT')->sortable(),
+                TextColumn::make('note')->label('Note')->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->recordActions([
-                EditAction::make()->label('Edit'),
-            ]);
+            ->filters([
+                SelectFilter::make('finance_category_id')->label('Category')
+                    ->relationship('category', 'name', modifyQueryUsing: fn ($query) => $query
+                        ->where('institute_id', TenantContext::resolveId() ?? 0)
+                        ->where('type', 'expense')->orderBy('name')),
+                SelectFilter::make('method')->label('Method')->options(FinanceRecord::METHODS),
+                Filter::make('record_date')->label('Date')
+                    ->schema([
+                        DatePicker::make('from')->label('From'),
+                        DatePicker::make('until')->label('Until'),
+                    ])
+                    ->query(fn (Builder $query, array $data) => $query
+                        ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('record_date', '>=', $date))
+                        ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('record_date', '<=', $date))),
+            ])
+            ->defaultSort('record_date', 'desc')
+            ->recordActions([EditAction::make()->label('Edit')]);
     }
 
     public static function getEloquentQuery(): Builder
