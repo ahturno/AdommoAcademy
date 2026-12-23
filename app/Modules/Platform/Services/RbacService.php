@@ -1,6 +1,7 @@
 <?php
 namespace App\Modules\Platform\Services;
 use App\Models\User;
+use App\Modules\Platform\Models\ActivityLog;
 use App\Modules\Platform\Models\Institute;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
@@ -48,6 +49,7 @@ class RbacService {
   DB::table('user_roles')->updateOrInsert(
    ['institute_id'=>$institute?->id,'user_id'=>$user->id,'role_id'=>$role->id],
    ['assigned_by'=>$by?->id,'updated_at'=>now(),'created_at'=>now()]);
+  ActivityLog::record($institute?->id,'Role Assigned',$role->name.' ('.$role->slug.') → '.$user->name.' ('.($user->email ?: $user->username).')');
   return $role;
  }
  public function hasPermission(User $user,string $key): bool {

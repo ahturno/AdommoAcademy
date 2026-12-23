@@ -16,6 +16,7 @@ use App\Modules\Academic\Models\Batch;
 use App\Modules\Academic\Models\Branch;
 use App\Modules\Admission\Models\Student;
 use App\Modules\Admission\Models\StudentEnrollment;
+use App\Modules\Platform\Models\ActivityLog;
 use App\Modules\Platform\Models\Institute;
 use App\Modules\Sms\Contracts\SmsGatewayInterface;
 use App\Modules\Sms\Exceptions\InsufficientSmsBalanceException;
@@ -498,6 +499,13 @@ class SmsService
             'total_credits_used' => $creditsUsed,
             'status' => $queued > 0 ? SmsCampaignStatus::Queued : SmsCampaignStatus::Failed,
         ]);
+
+        // Audit trail: bulk/notice SMS sends are visible in Activity Logs.
+        ActivityLog::record(
+            $institute->id,
+            'SMS Sent',
+            ($options['title'] ?? 'Bulk SMS').' — '.$queued.' SMS queued, '.$creditsUsed.' credit(s) used',
+        );
 
         return ['campaign' => $campaign->refresh(), 'queued' => $queued, 'skipped' => $skipped, 'credits_used' => $creditsUsed, 'warnings' => $warnings];
     }

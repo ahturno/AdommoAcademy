@@ -5,6 +5,10 @@ use App\Modules\Platform\Models\Institute;
 use App\Modules\Platform\Models\Role;
 use App\Modules\Platform\Services\RbacService;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,9 +21,12 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 #[Fillable(['institute_id','name','email','username','phone','password','status','must_change_password'])]
 #[Hidden(['password','remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
-    use HasFactory, Notifiable;
+    // Optional authenticator-app two-step verification (secret + recovery
+    // codes, encrypted casts from the traits). Off until the user sets it
+    // up from their profile — login without MFA works as before.
+    use HasFactory, InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery, Notifiable;
     /** Student-only user admin panel-এ ঢুকবে না; role না থাকলে পুরনো pilot admin হিসেবে চলবে। */
     public function canAccessPanel(Panel $panel): bool
     {

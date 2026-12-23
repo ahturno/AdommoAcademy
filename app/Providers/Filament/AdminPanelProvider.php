@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -46,6 +47,12 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2.5rem')
             ->favicon(fn (): string => TenantBranding::logoUrl())
             ->login()
+            // Optional two-step verification (authenticator app + recovery
+            // codes). Not required: each user turns it on from their own
+            // profile, nobody gets locked out by switching this on.
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable(),
+            ])
             // Topbar user menu: Profile (built-in page) + Change Password + Logout (built-in).
             ->profile()
             ->userMenuItems([

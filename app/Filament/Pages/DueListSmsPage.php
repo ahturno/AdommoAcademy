@@ -53,6 +53,7 @@ class DueListSmsPage extends BaseFormPage {
                 catch (\Throwable) { break; }
             }
         }
+        \App\Modules\Platform\Models\ActivityLog::record($institute->id, 'SMS Sent', "Due reminder SMS — {$sent} SMS queued");
         $this->ok("Due reminder SMS queued: {$sent} message(s).");
     }
     public function tableData(): ?array {
