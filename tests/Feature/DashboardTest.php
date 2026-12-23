@@ -41,7 +41,7 @@ it('links quick actions to real existing routes', function () {
     $urls = collect((new QuickActionsWidget)->getActions())->pluck('url');
 
     expect($urls)->toContain(url('/admin/new-admission'))
-        ->toContain(url('/admin/fee-payments/create'))
+        ->toContain(url('/admin/receive-money'))
         ->toContain(url('/admin/mark-attendance'))
         ->toContain(url('/admin/expense-records/create'))
         ->toContain(url('/admin/bulk-sms'))

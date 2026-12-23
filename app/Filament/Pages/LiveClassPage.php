@@ -38,13 +38,19 @@ class LiveClassPage extends BaseFormPage {
         $this->form->fill([]);
     }
     public function tableData(): ?array {
-        $rows = CourseContent::withoutGlobalScopes()->where('type','live_class')
+        $items = CourseContent::withoutGlobalScopes()->where('type','live_class')
             ->when($this->instituteId(), fn ($q) => $q->where('institute_id',$this->instituteId()))
             ->with(['batch'=>fn($q)=>$q->withoutGlobalScopes(),'subject'=>fn($q)=>$q->withoutGlobalScopes()])
-            ->orderByDesc('scheduled_at')->orderByDesc('id')->get()
-            ->map(fn ($c) => [$c->title, $c->batch?->name ?? '-', $c->subject?->name ?? '-',
+            ->orderByDesc('scheduled_at')->orderByDesc('id')->get();
+            $rows = $items->map(fn ($c) => [$c->title, $c->batch?->name ?? '-', $c->subject?->name ?? '-',
                 $c->scheduled_at?->format('d/m/Y h:i A') ?? '-',
                 $c->link ?? ($c->file_path ? 'File: '.$c->file_path : '-'), ucfirst($c->status)])->all();
-        return ['headers'=>['Title','Batch','Subject','Schedule','Link / File','Status'],'rows'=>$rows];
+        $ids = $items->pluck('id')->all();
+        return ['headers'=>['Title','Batch','Subject','Schedule','Link / File','Status'],'rows'=>$rows,'ids'=>$ids];
+    }
+
+    public function deleteRecord(int $id): void {
+        $deleted = CourseContent::withoutGlobalScopes()->where('institute_id', $this->instituteId() ?? 0)->where('type','live_class')->whereKey($id)->delete();
+        $deleted ? $this->ok('Record deleted.') : $this->fail('Record not found.');
     }
 }

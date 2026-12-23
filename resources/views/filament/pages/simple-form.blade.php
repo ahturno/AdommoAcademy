@@ -20,13 +20,19 @@
                 @foreach($table['headers'] as $header)
                     <th style="text-align:left;border-bottom:1px solid #ddd;padding:.5rem;">{{ $header }}</th>
                 @endforeach
+                @if(!empty($table['ids']))<th style="text-align:left;border-bottom:1px solid #ddd;padding:.5rem;">Action</th>@endif
             </tr></thead>
             <tbody>
-            @foreach($table['rows'] as $row)
+            @foreach($table['rows'] as $i => $row)
                 <tr>
                     @foreach($row as $cell)
                         <td style="padding:.5rem;border-bottom:1px solid #eee;">{{ $cell }}</td>
                     @endforeach
+                    @if(!empty($table['ids'][$i]))
+                        <td style="padding:.5rem;border-bottom:1px solid #eee;">
+                            <x-filament::button color="danger" size="xs" wire:click="deleteRecord({{ $table['ids'][$i] }})" wire:confirm="Delete this record?">Delete</x-filament::button>
+                        </td>
+                    @endif
                 </tr>
             @endforeach
             </tbody>

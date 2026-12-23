@@ -60,14 +60,20 @@ class QuestionBankPage extends BaseFormPage {
         $this->form->fill(['type' => 'mcq', 'marks' => 1, 'difficulty' => 'medium']);
     }
     public function tableData(): ?array {
-        $rows = Question::withoutGlobalScopes()
+        $items = Question::withoutGlobalScopes()
             ->when($this->instituteId(), fn ($q) => $q->where('institute_id',$this->instituteId()))
             ->with(['subject'=>fn($q)=>$q->withoutGlobalScopes()])
-            ->orderByDesc('id')->limit(100)->get()
-            ->map(fn ($q) => [$q->subject?->name ?? '-', $q->chapter ?? '-', Question::TYPES[$q->type] ?? $q->type,
+            ->orderByDesc('id')->limit(100)->get();
+            $rows = $items->map(fn ($q) => [$q->subject?->name ?? '-', $q->chapter ?? '-', Question::TYPES[$q->type] ?? $q->type,
                 \Illuminate\Support\Str::limit($q->question, 80),
                 $q->type === 'mcq' ? strtoupper((string) $q->correct_answer).'. '.($q->correctOptionText() ?? '-') : \Illuminate\Support\Str::limit((string) $q->correct_answer, 60),
                 (string) $q->marks])->all();
-        return ['headers'=>['Subject','Chapter','Type','Question','Correct Answer','Marks'],'rows'=>$rows];
+        $ids = $items->pluck('id')->all();
+        return ['headers'=>['Subject','Chapter','Type','Question','Correct Answer','Marks'],'rows'=>$rows,'ids'=>$ids];
+    }
+
+    public function deleteRecord(int $id): void {
+        $deleted = Question::withoutGlobalScopes()->where('institute_id', $this->instituteId() ?? 0)->whereKey($id)->delete();
+        $deleted ? $this->ok('Record deleted.') : $this->fail('Record not found.');
     }
 }

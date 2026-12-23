@@ -34,13 +34,37 @@ class DocumentController extends Controller
         return $institute;
     }
 
+    /** ?print=1 opens the PDF inline in the browser for printing; otherwise download. */
+    private function pdfResponse($pdf, string $filename, Request $request): Response
+    {
+        return $request->boolean('print')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
+    }
+
     public function admissionForm(Request $request): Response
     {
         $institute = $this->institute($request);
 
-        return Pdf::loadView('documents.admission-form', ['institute' => $institute])
-            ->setPaper('a4')
-            ->download('admission-form.pdf');
+        return $this->pdfResponse(
+            Pdf::loadView('documents.admission-form', ['institute' => $institute])->setPaper('a4'),
+            'admission-form.pdf', $request);
+    }
+
+    /** Filled admission form for one student (print format, tenant-scoped). */
+    public function studentAdmission(Request $request, int $student): Response
+    {
+        $institute = $this->institute($request);
+        $record = \App\Modules\Admission\Models\Student::withoutGlobalScopes()
+            ->with(['guardians' => fn ($q) => $q->withoutGlobalScopes(),
+                'branch' => fn ($q) => $q->withoutGlobalScopes(),
+                'enrollments' => fn ($q) => $q->withoutGlobalScopes()->with(['batch' => fn ($b) => $b->withoutGlobalScopes()])])
+            ->where('institute_id', $institute->id)
+            ->findOrFail($student);
+
+        return $this->pdfResponse(
+            Pdf::loadView('documents.student-admission', ['institute' => $institute, 'student' => $record])->setPaper('a4'),
+            'admission-'.$record->student_code.'.pdf', $request);
     }
 
     public function feeReceipt(Request $request, int $payment): Response
@@ -58,11 +82,11 @@ class DocumentController extends Controller
             ->where('status', '!=', FeeInvoiceStatus::Cancelled->value)
             ->sum('due_amount');
 
-        return Pdf::loadView('documents.fee-receipt', [
+        return $this->pdfResponse(Pdf::loadView('documents.fee-receipt', [
             'institute' => $institute,
             'payment' => $record,
             'dueAfter' => $dueAfter,
-        ])->setPaper('a4')->download('fee-receipt-'.$record->receipt_number.'.pdf');
+        ])->setPaper('a4'), 'fee-receipt-'.$record->receipt_number.'.pdf', $request);
     }
 
     public function dueList(Request $request): Response
@@ -77,11 +101,11 @@ class DocumentController extends Controller
             ->orderBy('due_date')
             ->get();
 
-        return Pdf::loadView('documents.due-list', [
+        return $this->pdfResponse(Pdf::loadView('documents.due-list', [
             'institute' => $institute,
             'invoices' => $invoices,
             'totalDue' => (float) $invoices->sum('due_amount'),
-        ])->setPaper('a4', 'landscape')->download('due-list-'.now()->format('Y-m-d').'.pdf');
+        ])->setPaper('a4', 'landscape'), 'due-list-'.now()->format('Y-m-d').'.pdf', $request);
     }
 
     private function period(Request $request): array
@@ -111,13 +135,13 @@ class DocumentController extends Controller
         $advance = (float) $scope(AdvanceSalary::query())->where('status', 'paid')->sum('amount');
         $fee = (float) $payments->sum('amount'); $inc = (float) $incomes->sum('amount');
         $exp = (float) $expenses->sum('amount'); $sal = (float) $salaries->sum('amount');
-        return Pdf::loadView('documents.accountant-report', [
+        return $this->pdfResponse(Pdf::loadView('documents.accountant-report', [
             'institute' => $institute, 'from' => $from, 'to' => $to,
             'payments' => $payments, 'incomes' => $incomes, 'expenses' => $expenses, 'salaries' => $salaries,
             'summary' => ['Fee Collected' => $fee, 'Other Income' => $inc, 'Total In' => $fee + $inc,
                 'Expense' => $exp, 'Salary Paid' => $sal, 'Advance Salary Paid' => $advance,
                 'Net (In - Expense - Salary)' => $fee + $inc - $exp - $sal, 'Total Fee Due' => $due],
-        ])->setPaper('a4')->download('accountant-report-'.$from.'-to-'.$to.'.pdf');
+        ])->setPaper('a4'), 'accountant-report-'.$from.'-to-'.$to.'.pdf', $request);
     }
 
     private function paymentRows(Request $request, Institute $institute): array
@@ -138,12 +162,12 @@ class DocumentController extends Controller
     {
         $institute = $this->institute($request);
         [$from, $to, $payments, $due] = $this->paymentRows($request, $institute);
-        return Pdf::loadView('documents.payment-report', [
+        return $this->pdfResponse(Pdf::loadView('documents.payment-report', [
             'institute' => $institute, 'from' => $from, 'to' => $to, 'payments' => $payments,
             'studentName' => $payments->first()?->student?->name_en,
             'total' => (float) $payments->where('status.value', 'completed')->sum('amount') ?: (float) $payments->sum('amount'),
             'totalDue' => $due,
-        ])->setPaper('a4', 'landscape')->download('payment-report-'.$from.'-to-'.$to.'.pdf');
+        ])->setPaper('a4', 'landscape'), 'payment-report-'.$from.'-to-'.$to.'.pdf', $request);
     }
 
     public function paymentReportExcel(Request $request): Response

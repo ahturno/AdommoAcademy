@@ -15,8 +15,10 @@ use App\Filament\Widgets\MonthlyFinanceChartWidget;
 use App\Filament\Widgets\QuickActionsWidget;
 use App\Filament\Widgets\YearlyFinanceWidget;
 use App\Modules\Sms\Models\SmsWallet;
+use App\Support\TenantBranding;
 use Filament\Actions\Action;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\HtmlString;
@@ -38,10 +40,11 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->brandName('ADOMMO Academy')
-            ->brandLogo(asset('images/adommo-academy-logo.png'))
+            // Buyer branding: name/logo from Institute Profile, Academy default.
+            ->brandName(fn (): string => TenantBranding::name())
+            ->brandLogo(fn (): string => TenantBranding::logoUrl())
             ->brandLogoHeight('2.5rem')
-            ->favicon(asset('images/adommo-academy-logo.png'))
+            ->favicon(fn (): string => TenantBranding::logoUrl())
             ->login()
             // Topbar user menu: Profile (built-in page) + Change Password + Logout (built-in).
             ->profile()
@@ -55,7 +58,7 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
             ->colors([
-                'primary' => Color::hex('#0D3F73'),
+                'primary' => Color::hex(TenantBranding::primaryColor()),
                 'success' => Color::hex('#0EA968'),
                 'info' => Color::hex('#1D7FC4'),
                 'warning' => Color::hex('#E8A13A'),
@@ -65,6 +68,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('17rem')
             ->font('Inter')
             ->navigationGroups([
+                NavigationGroup::make('Quick Actions'),
                 NavigationGroup::make('Accountant'),
                 NavigationGroup::make('Academic Function'),
                 NavigationGroup::make('Branch Management'),
@@ -124,6 +128,36 @@ class AdminPanelProvider extends PanelProvider
                     );
                 },
             )
+            // Quick Actions in the sidebar too (same shortcuts as the dashboard widget).
+            ->navigationItems([
+                NavigationItem::make('New Admission')->group('Quick Actions')->sort(1)
+                    ->icon('heroicon-o-user-plus')
+                    ->url(fn (): string => \App\Filament\Pages\NewAdmissionPage::getUrl()),
+                NavigationItem::make('Receive Money')->group('Quick Actions')->sort(2)
+                    ->icon('heroicon-o-banknotes')
+                    ->url(fn (): string => \App\Filament\Pages\ReceiveMoneyPage::getUrl()),
+                NavigationItem::make('Mark Attendance')->group('Quick Actions')->sort(3)
+                    ->icon('heroicon-o-check-badge')
+                    ->url(fn (): string => \App\Filament\Pages\MarkAttendancePage::getUrl()),
+                NavigationItem::make('Add Expense')->group('Quick Actions')->sort(4)
+                    ->icon('heroicon-o-arrow-trending-down')
+                    ->url(fn (): string => \App\Filament\Resources\ExpenseRecordResource::getUrl('create')),
+                NavigationItem::make('Add Income')->group('Quick Actions')->sort(5)
+                    ->icon('heroicon-o-arrow-trending-up')
+                    ->url(fn (): string => \App\Filament\Resources\IncomeRecordResource::getUrl('create')),
+                NavigationItem::make('Send SMS')->group('Quick Actions')->sort(6)
+                    ->icon('heroicon-o-paper-airplane')
+                    ->url(fn (): string => \App\Filament\Pages\BulkSmsPage::getUrl()),
+                NavigationItem::make('Create Batch')->group('Quick Actions')->sort(7)
+                    ->icon('heroicon-o-users')
+                    ->url(fn (): string => \App\Filament\Resources\BatchResource::getUrl('create')),
+                NavigationItem::make('Student List')->group('Quick Actions')->sort(8)
+                    ->icon('heroicon-o-academic-cap')
+                    ->url(fn (): string => \App\Filament\Resources\StudentResource::getUrl('index')),
+                NavigationItem::make('Add Notice')->group('Quick Actions')->sort(9)
+                    ->icon('heroicon-o-megaphone')
+                    ->url(fn (): string => \App\Filament\Resources\NoticeResource::getUrl('create')),
+            ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

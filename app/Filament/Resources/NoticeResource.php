@@ -5,7 +5,10 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\NoticeResource\Pages;
 use App\Modules\Platform\Models\Notice;
 use App\Support\TenantContext;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use App\Modules\Platform\Services\NoticeService;
+use Filament\Notifications\Notification;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Hidden;
@@ -89,7 +92,7 @@ class NoticeResource extends Resource
             DatePicker::make('expires_on')->label('Expiry Date')
                 ->helperText('After this date the notice is no longer shown. Keep it on or after the publish date.'),
             Toggle::make('send_sms')->label('Send SMS with this notice')->default(false)
-                ->helperText('Marks the notice for SMS to the selected audience when published. SMS credits apply.'),
+                ->helperText('When published, SMS is queued once for the selected audience (log mode until the gateway is connected). SMS credits apply.'),
         ]);
     }
 
@@ -113,6 +116,8 @@ class NoticeResource extends Resource
                     ->sortable()->placeholder('—'),
                 TextColumn::make('expires_on')->label('Expires')->date('d/m/Y')->placeholder('—'),
                 IconColumn::make('send_sms')->label('SMS')->boolean(),
+                TextColumn::make('sms_queued_count')->label('SMS Queued')->placeholder('—')
+                    ->formatStateUsing(fn ($state, $record) => $record->sms_dispatched_at ? (string) $state : '—'),
             ])
             ->filters([
                 SelectFilter::make('audience')->label('Audience')->options(self::AUDIENCES),
@@ -126,7 +131,25 @@ class NoticeResource extends Resource
                         ->where('institute_id', TenantContext::resolveId() ?? 0)->orderBy('name')),
             ])
             ->defaultSort('created_at', 'desc')
-            ->recordActions([EditAction::make()->label('Edit')]);
+            ->recordActions([
+                Action::make('sendSms')->label('Send SMS Now')->icon('heroicon-o-chat-bubble-left-right')
+                    ->visible(fn ($record) => $record->send_sms && $record->status === 'published' && ! $record->sms_dispatched_at)
+                    ->requiresConfirmation()
+                    ->modalDescription('Queue SMS for this notice audience now? SMS credits apply.')
+                    ->action(function ($record) {
+                        $result = app(NoticeService::class)->dispatchSms($record);
+                        if ($result['queued'] > 0) {
+                            Notification::make()->title("Notice SMS queued for {$result['queued']} recipient(s)")->success()->send();
+                        }
+                        foreach ($result['warnings'] as $warning) {
+                            Notification::make()->title('Notice SMS')->body($warning)->warning()->send();
+                        }
+                        if ($result['queued'] === 0 && $result['warnings'] === []) {
+                            Notification::make()->title('Nothing to send')->body('This notice was already dispatched or is not published with SMS on.')->warning()->send();
+                        }
+                    }),
+                EditAction::make()->label('Edit'),
+            ]);
     }
 
     public static function getPages(): array

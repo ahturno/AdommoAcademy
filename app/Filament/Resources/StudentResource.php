@@ -121,6 +121,14 @@ class StudentResource extends Resource
             ])
             ->recordActions([
                 ViewAction::make()->label('View'),
+                Action::make('admissionPdf')->label('Admission Form PDF')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->url(fn ($record) => route('documents.student-admission', $record->id))
+                    ->openUrlInNewTab(),
+                Action::make('admissionPrint')->label('Print Admission Form')
+                    ->icon('heroicon-o-printer')
+                    ->url(fn ($record) => route('documents.student-admission', $record->id).'?print=1')
+                    ->openUrlInNewTab(),
                 EditAction::make()->label('Edit'),
                 Action::make('deactivate')
                     ->label('Deactivate')

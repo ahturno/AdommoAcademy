@@ -13,6 +13,7 @@ use App\Enums\SmsWalletTransactionType;
 use App\Models\User;
 use App\Modules\Academic\Models\AcademicClass;
 use App\Modules\Academic\Models\Batch;
+use App\Modules\Academic\Models\Branch;
 use App\Modules\Admission\Models\Student;
 use App\Modules\Admission\Models\StudentEnrollment;
 use App\Modules\Platform\Models\Institute;
@@ -391,6 +392,19 @@ class SmsService
         return $this->recipientsFromEnrollments($enrollments, []);
     }
 
+    /** Guardians of active students in one branch (notice audience filter). */
+    public function guardianRecipientsForBranch(Institute $institute, Branch $branch): array
+    {
+        $enrollments = StudentEnrollment::withoutGlobalScopes()
+            ->where('student_enrollments.institute_id', $institute->id)
+            ->where('student_enrollments.status', EnrollmentStatus::Active)
+            ->whereHas('batch', fn ($q) => $q->withoutGlobalScopes()->where('branch_id', $branch->id))
+            ->with(['student.guardians', 'batch'])
+            ->get();
+
+        return $this->recipientsFromEnrollments($enrollments, []);
+    }
+
     private function recipientsFromEnrollments($enrollments, array $extraPlaceholders): array
     {
         $recipients = [];
@@ -467,6 +481,8 @@ class SmsService
                     'guardian_id' => $recipient['guardian_id'] ?? null,
                     'sms_campaign_id' => $campaign->id,
                     'sms_template_id' => $options['sms_template_id'] ?? null,
+                    'related_type' => $options['related_type'] ?? null,
+                    'related_id' => $options['related_id'] ?? null,
                 ]);
                 $queued++;
                 $creditsUsed += $message->credits_charged;

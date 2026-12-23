@@ -24,6 +24,7 @@ Route::prefix('student')->name('student.')->group(function () {
 // Downloadable PDFs (signed-in institute staff only; tenant-scoped in controller).
 Route::middleware('auth')->prefix('documents')->name('documents.')->group(function () {
     Route::get('/admission-form', [DocumentController::class, 'admissionForm'])->name('admission-form');
+    Route::get('/student-admission/{student}', [DocumentController::class, 'studentAdmission'])->name('student-admission');
     Route::get('/fee-receipt/{payment}', [DocumentController::class, 'feeReceipt'])->name('fee-receipt');
     Route::get('/due-list', [DocumentController::class, 'dueList'])->name('due-list');
     Route::get('/accountant-report', [DocumentController::class, 'accountantReport'])->name('accountant-report');

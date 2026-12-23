@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Filament\Pages\BulkSmsPage;
 use App\Filament\Pages\MarkAttendancePage;
 use App\Filament\Pages\NewAdmissionPage;
+use App\Filament\Pages\ReceiveMoneyPage;
 use App\Filament\Resources\BatchResource;
 use App\Filament\Resources\ExpenseRecordResource;
 use App\Filament\Resources\FeePaymentResource;
@@ -28,7 +29,7 @@ class QuickActionsWidget extends Widget
     {
         return [
             ['label' => 'New Admission', 'icon' => 'heroicon-o-user-plus', 'url' => NewAdmissionPage::getUrl(), 'color' => 'primary'],
-            ['label' => 'Receive Student Fee', 'icon' => 'heroicon-o-banknotes', 'url' => FeePaymentResource::getUrl('create'), 'color' => 'success'],
+            ['label' => 'Receive Money', 'icon' => 'heroicon-o-banknotes', 'url' => ReceiveMoneyPage::getUrl(), 'color' => 'success'],
             ['label' => 'Mark Attendance', 'icon' => 'heroicon-o-check-badge', 'url' => MarkAttendancePage::getUrl(), 'color' => 'info'],
             ['label' => 'Add Expense', 'icon' => 'heroicon-o-arrow-trending-down', 'url' => ExpenseRecordResource::getUrl('create'), 'color' => 'danger'],
             ['label' => 'Add Income', 'icon' => 'heroicon-o-arrow-trending-up', 'url' => IncomeRecordResource::getUrl('create'), 'color' => 'success'],

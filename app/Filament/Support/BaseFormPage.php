@@ -64,6 +64,8 @@ abstract class BaseFormPage extends Page implements HasForms
         $this->resultText = $message;
         Notification::make()->title($message)->danger()->send();
     }
-    /** @return array{headers: list<string>, rows: list<list<string>>}|null */
+    /** @return array{headers: list<string>, rows: list<list<string>>, ids?: list<int>}|null */
     public function tableData(): ?array { return null; }
+    /** Row delete for pages that return ids in tableData(); tenant-scoped in each page. */
+    public function deleteRecord(int $id): void { $this->fail('Delete is not available here.'); }
 }

@@ -218,6 +218,11 @@ class FeePaymentResource extends Resource
                     ->color('success')
                     ->url(fn (FeePayment $record) => route('documents.fee-receipt', $record->id))
                     ->openUrlInNewTab(),
+                Action::make('printReceipt')
+                    ->label('Print Receipt')
+                    ->icon('heroicon-o-printer')
+                    ->url(fn (FeePayment $record) => route('documents.fee-receipt', $record->id).'?print=1')
+                    ->openUrlInNewTab(),
                 Action::make('cancelPayment')
                     ->label('Cancel')
                     ->icon('heroicon-o-x-circle')
